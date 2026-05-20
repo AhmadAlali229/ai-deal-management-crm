@@ -1,7 +1,7 @@
 from pathlib import Path
 import os
 from dotenv import load_dotenv
-from datetime import timedelta # for JWT token lifetime settings 
+from datetime import timedelta  
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -27,7 +27,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    "rest_framework", # form this we can use (Serializers-APIView / ViewSets-Permissions-Authentication-Browsable API-Response objects-Status codes)
+    "rest_framework", 
 ]
 
 MIDDLEWARE = [
@@ -123,7 +123,7 @@ REST_FRAMEWORK = {
     ), # this tells DRF to use JWT for authentication across the API
 }
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(hours=24), # we use this library here (from datetime import timedelta) to set token lifetimes
+    "ACCESS_TOKEN_LIFETIME": timedelta(hours=24), 
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
 }
