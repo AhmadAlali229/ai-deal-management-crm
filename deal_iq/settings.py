@@ -1,6 +1,7 @@
 from pathlib import Path
 import os
 from dotenv import load_dotenv
+from datetime import timedelta # for JWT token lifetime settings 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -26,6 +27,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    "rest_framework", # form this we can use (Serializers-APIView / ViewSets-Permissions-Authentication-Browsable API-Response objects-Status codes)
+    "rest_framework_simplejwt.token_blacklist", # for blacklisting refresh tokens after rotation 
 ]
 
 MIDDLEWARE = [
@@ -113,3 +116,16 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# JWT settings
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ), # this tells DRF to use JWT for authentication across the API
+}
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15), # we use this library here (from datetime import timedelta) to set token lifetimes
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+} # these settings ensure that refresh tokens are rotated and blacklisted after use, enhancing security by preventing reuse of old tokens.
