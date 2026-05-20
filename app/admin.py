@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import UserProfile, Client, Contact, Product
+from .models import UserProfile, Client, Contact, Product, Deal
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -27,3 +27,21 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ("name", "is_active")
     search_fields = ("name", "description")
     list_filter = ("is_active",)
+
+@admin.register(Deal)
+class DealAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "client",
+        "product",
+        "stage",
+        "priority",
+        "status",
+        "value",
+        "owner",
+        "expected_close_date",
+        "created_at",
+    )
+    search_fields = ("name", "client__name", "product__name", "status", "outside_signal")
+    list_filter = ("stage", "priority", "product", "expected_close_date")
+    readonly_fields = ("created_at", "updated_at")

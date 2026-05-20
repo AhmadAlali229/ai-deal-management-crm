@@ -74,3 +74,42 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+class Deal(models.Model):
+    PRIORITY_CHOICES = [
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+    ]
+
+    STAGE_CHOICES = [
+        ("discovery", "Discovery"),
+        ("proposal", "Proposal"),
+        ("technical_review", "Technical Review"),
+        ("negotiation", "Negotiation"),
+        ("closed_won", "Closed Won"),
+        ("closed_lost", "Closed Lost"),
+    ]
+
+    client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="deals")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="deals")
+    owner = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="owned_deals")
+
+    name = models.CharField(max_length=255)
+    value = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
+
+    stage = models.CharField(max_length=50, choices=STAGE_CHOICES, default="discovery")
+    priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default="medium")
+    status = models.CharField(max_length=100, blank=True, null=True)
+    outside_signal = models.CharField(max_length=255, blank=True, null=True)
+    expected_close_date = models.DateField(blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.client.name} - {self.product.name} - {self.name}"
