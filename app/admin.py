@@ -12,6 +12,7 @@ from .models import (
     EngagementAction,
     Meeting,
     MeetingAINote,
+    Proposal,
 )
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -288,3 +289,40 @@ class MeetingAINoteAdmin(admin.ModelAdmin):
     )
 
     readonly_fields = ("created_at",)
+
+@admin.register(Proposal)
+class ProposalAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "client",
+        "deal",
+        "product",
+        "status",
+        "generated_by",
+        "downloaded_at",
+        "updated_at",
+    )
+
+    search_fields = (
+        "title",
+        "client__name",
+        "deal__name",
+        "product__name",
+        "client_summary",
+        "situation_summary",
+        "proposed_solution",
+        "next_step",
+    )
+
+    list_filter = (
+        "status",
+        "client",
+        "product",
+        "generated_by",
+        "downloaded_at",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )

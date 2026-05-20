@@ -477,3 +477,71 @@ class MeetingAINote(models.Model):
 
     def __str__(self):
         return f"{self.meeting.title} - {self.note_type}"
+
+class Proposal(models.Model):
+    STATUS_CHOICES = [
+        ("draft", "Draft"),
+        ("ready", "Ready"),
+        ("downloaded", "Downloaded"),
+        ("archived", "Archived"),
+    ]
+
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.CASCADE,
+        related_name="proposals"
+    )
+
+    deal = models.ForeignKey(
+        Deal,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="proposals"
+    )
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="proposals"
+    )
+
+    generated_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="generated_proposals"
+    )
+
+    title = models.CharField(max_length=255)
+
+    client_summary = models.TextField(blank=True, null=True)
+    situation_summary = models.TextField(blank=True, null=True)
+    proposed_solution = models.TextField(blank=True, null=True)
+    next_step = models.TextField(blank=True, null=True)
+
+    pdf_file = models.FileField(
+        upload_to="proposal_pdfs/",
+        blank=True,
+        null=True
+    )
+
+    status = models.CharField(
+        max_length=50,
+        choices=STATUS_CHOICES,
+        default="draft"
+    )
+
+    downloaded_at = models.DateTimeField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"{self.client.name} - {self.title}"
