@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import UserProfile, Client, Contact
+from .models import UserProfile, Client, Contact, Product
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -21,3 +21,9 @@ class ContactAdmin(admin.ModelAdmin):
     list_display = ("name", "client", "title", "email", "phone", "is_primary", "is_decision_maker")
     search_fields = ("name", "email", "phone", "client__name", "title")
     list_filter = ("is_primary", "is_decision_maker", "client")
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ("name", "is_active")
+    search_fields = ("name", "description")
+    list_filter = ("is_active",)
