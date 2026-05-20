@@ -113,3 +113,37 @@ class Deal(models.Model):
 
     def __str__(self):
         return f"{self.client.name} - {self.product.name} - {self.name}"
+
+class ClientHealth(models.Model):
+    client = models.OneToOneField(
+        Client,
+        on_delete=models.CASCADE,
+        related_name="health"
+    )
+
+    health_score = models.PositiveIntegerField(default=0)
+    retention_likelihood = models.PositiveIntegerField(default=0)
+    churn_risk = models.PositiveIntegerField(default=0)
+    expansion_potential = models.PositiveIntegerField(default=0)
+
+    ai_summary = models.TextField(blank=True, null=True)
+    risk_reason = models.TextField(blank=True, null=True)
+    recommended_action = models.TextField(blank=True, null=True)
+
+    usage_momentum = models.PositiveIntegerField(default=0)
+    engagement_depth = models.PositiveIntegerField(default=0)
+    support_risk = models.PositiveIntegerField(default=0)
+    renewal_timing = models.PositiveIntegerField(default=0)
+    commercial_value = models.PositiveIntegerField(default=0)
+    health_signal = models.PositiveIntegerField(default=0)
+
+    last_analyzed_at = models.DateTimeField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-health_score"]
+
+    def __str__(self):
+        return f"{self.client.name} - Health {self.health_score}"
