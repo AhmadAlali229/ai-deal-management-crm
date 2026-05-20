@@ -124,8 +124,7 @@ REST_FRAMEWORK = {
     ), # this tells DRF to use JWT for authentication across the API
 }
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15), # we use this library here (from datetime import timedelta) to set token lifetimes
+    "ACCESS_TOKEN_LIFETIME": timedelta(hours=24), # we use this library here (from datetime import timedelta) to set token lifetimes
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
-    "BLACKLIST_AFTER_ROTATION": True,
-} # these settings ensure that refresh tokens are rotated and blacklisted after use, enhancing security by preventing reuse of old tokens.
+}
