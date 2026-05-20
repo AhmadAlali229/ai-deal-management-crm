@@ -28,7 +28,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     "rest_framework", # form this we can use (Serializers-APIView / ViewSets-Permissions-Authentication-Browsable API-Response objects-Status codes)
-    "rest_framework_simplejwt.token_blacklist", # for blacklisting refresh tokens after rotation 
 ]
 
 MIDDLEWARE = [
