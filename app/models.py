@@ -610,3 +610,54 @@ class AuditLog(models.Model):
     def __str__(self):
         username = self.user.username if self.user else "System"
         return f"{username} - {self.action} - {self.module}"
+
+class UserPermission(models.Model):
+    PERMISSION_CHOICES = [
+        ("view_clients", "View Clients"),
+        ("edit_clients", "Edit Clients"),
+        ("view_client_health", "View Client Health"),
+        ("use_opportunity_radar", "Use Opportunity Radar"),
+        ("use_ai_email", "Use AI Email Drafting"),
+        ("manage_engagement", "Manage Engagement"),
+        ("use_meeting_intelligence", "Use Meeting Intelligence"),
+        ("generate_proposals", "Generate Proposals"),
+        ("download_proposals", "Download Proposals"),
+        ("use_chatbot", "Use Ask Joe Chatbot"),
+        ("view_audit_logs", "View Audit Logs"),
+        ("manage_users", "Manage Users"),
+        ("manage_permissions", "Manage Permissions"),
+        ("system_settings", "System Settings"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="custom_permissions"
+    )
+
+    permission = models.CharField(
+        max_length=100,
+        choices=PERMISSION_CHOICES
+    )
+
+    is_enabled = models.BooleanField(default=True)
+
+    granted_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="granted_permissions"
+    )
+
+    granted_at = models.DateTimeField(auto_now_add=True)
+
+    notes = models.TextField(blank=True, null=True)
+
+    class Meta:
+        unique_together = ("user", "permission")
+        ordering = ["user", "permission"]
+
+    def __str__(self):
+        status = "Enabled" if self.is_enabled else "Disabled"
+        return f"{self.user.username} - {self.permission} - {status}"

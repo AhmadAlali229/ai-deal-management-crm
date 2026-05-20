@@ -14,6 +14,7 @@ from .models import (
     MeetingAINote,
     Proposal,
     AuditLog,
+    UserPermission,
 )
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -367,4 +368,32 @@ class AuditLogAdmin(admin.ModelAdmin):
         "ip_address",
         "user_agent",
         "created_at",
+    )
+
+@admin.register(UserPermission)
+class UserPermissionAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "permission",
+        "is_enabled",
+        "granted_by",
+        "granted_at",
+    )
+
+    search_fields = (
+        "user__username",
+        "user__email",
+        "permission",
+        "notes",
+    )
+
+    list_filter = (
+        "permission",
+        "is_enabled",
+        "granted_by",
+        "granted_at",
+    )
+
+    readonly_fields = (
+        "granted_at",
     )
