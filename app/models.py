@@ -241,3 +241,130 @@ class EmailReadinessCheck(models.Model):
 
     def __str__(self):
         return f"{self.email_draft.client.name} - {self.title}"
+
+class EngagementAlert(models.Model):
+    PRIORITY_CHOICES = [
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+    ]
+
+    STATUS_CHOICES = [
+        ("open", "Open"),
+        ("in_progress", "In Progress"),
+        ("completed", "Completed"),
+        ("dismissed", "Dismissed"),
+    ]
+
+    ALERT_TYPE_CHOICES = [
+        ("no_reply", "No Reply"),
+        ("deal_stuck", "Deal Stuck"),
+        ("budget_risk", "Budget Risk"),
+        ("proposal_opened", "Proposal Opened"),
+        ("security_checklist", "Security Checklist Pending"),
+        ("meeting_follow_up", "Meeting Follow Up"),
+        ("outside_system_signal", "Outside System Signal"),
+    ]
+
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.CASCADE,
+        related_name="engagement_alerts"
+    )
+
+    deal = models.ForeignKey(
+        Deal,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="engagement_alerts"
+    )
+
+    alert_type = models.CharField(max_length=50, choices=ALERT_TYPE_CHOICES)
+    priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default="medium")
+    status = models.CharField(max_length=50, choices=STATUS_CHOICES, default="open")
+
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True, null=True)
+
+    outside_signal = models.CharField(max_length=255, blank=True, null=True)
+    recommended_action = models.TextField(blank=True, null=True)
+
+    due_date = models.DateField(blank=True, null=True)
+
+    assigned_to = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_engagement_alerts"
+    )
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_engagement_alerts"
+    )
+
+    completed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="completed_engagement_alerts"
+    )
+
+    completed_at = models.DateTimeField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.client.name} - {self.title}"
+
+
+class EngagementAction(models.Model):
+    ACTION_TYPE_CHOICES = [
+        ("note", "Note"),
+        ("call", "Call"),
+        ("email", "Email"),
+        ("meeting", "Meeting"),
+        ("task", "Task"),
+        ("completed", "Completed"),
+    ]
+
+    alert = models.ForeignKey(
+        EngagementAlert,
+        on_delete=models.CASCADE,
+        related_name="actions"
+    )
+
+    action_type = models.CharField(max_length=50, choices=ACTION_TYPE_CHOICES, default="note")
+    notes = models.TextField()
+
+    attachment = models.FileField(
+        upload_to="engagement_attachments/",
+        blank=True,
+        null=True
+    )
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="engagement_actions"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.alert.client.name} - {self.action_type}"

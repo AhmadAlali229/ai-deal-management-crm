@@ -8,6 +8,8 @@ from .models import (
     ClientHealth,
     EmailDraft,
     EmailReadinessCheck,
+    EngagementAlert,
+    EngagementAction,
 )
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -145,3 +147,73 @@ class EmailReadinessCheckAdmin(admin.ModelAdmin):
         "is_checked",
         "checked_by",
     )
+
+class EngagementActionInline(admin.TabularInline):
+    model = EngagementAction
+    extra = 1
+    readonly_fields = ("created_at",)
+
+
+@admin.register(EngagementAlert)
+class EngagementAlertAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "client",
+        "deal",
+        "alert_type",
+        "priority",
+        "status",
+        "assigned_to",
+        "completed_by",
+        "due_date",
+        "created_at",
+    )
+
+    search_fields = (
+        "title",
+        "client__name",
+        "deal__name",
+        "description",
+        "outside_signal",
+        "recommended_action",
+    )
+
+    list_filter = (
+        "alert_type",
+        "priority",
+        "status",
+        "assigned_to",
+        "completed_by",
+        "due_date",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
+    inlines = [EngagementActionInline]
+
+
+@admin.register(EngagementAction)
+class EngagementActionAdmin(admin.ModelAdmin):
+    list_display = (
+        "alert",
+        "action_type",
+        "created_by",
+        "created_at",
+    )
+
+    search_fields = (
+        "alert__title",
+        "alert__client__name",
+        "notes",
+    )
+
+    list_filter = (
+        "action_type",
+        "created_by",
+        "created_at",
+    )
+
+    readonly_fields = ("created_at",)
