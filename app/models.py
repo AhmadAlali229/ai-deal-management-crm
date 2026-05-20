@@ -147,3 +147,97 @@ class ClientHealth(models.Model):
 
     def __str__(self):
         return f"{self.client.name} - Health {self.health_score}"
+
+class EmailDraft(models.Model):
+    STATUS_CHOICES = [
+        ("draft", "Draft"),
+        ("ready", "Ready"),
+        ("archived", "Archived"),
+    ]
+
+    TONE_CHOICES = [
+        ("warm", "Warm"),
+        ("consultative", "Consultative"),
+        ("formal", "Formal"),
+        ("follow_up", "Follow Up"),
+    ]
+
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.CASCADE,
+        related_name="email_drafts"
+    )
+
+    contact = models.ForeignKey(
+        Contact,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="email_drafts"
+    )
+
+    deal = models.ForeignKey(
+        Deal,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="email_drafts"
+    )
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_email_drafts"
+    )
+
+    subject = models.CharField(max_length=255, blank=True, null=True)
+
+    objective = models.CharField(max_length=150, blank=True, null=True)
+    tone = models.CharField(max_length=50, choices=TONE_CHOICES, default="warm")
+
+    customer_context = models.TextField(blank=True, null=True)
+    first_draft = models.TextField(blank=True, null=True)
+    ai_generated_draft = models.TextField(blank=True, null=True)
+    final_draft = models.TextField(blank=True, null=True)
+
+    status = models.CharField(max_length=50, choices=STATUS_CHOICES, default="draft")
+
+    saved_at = models.DateTimeField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"{self.client.name} - {self.subject or 'Email Draft'}"
+
+
+class EmailReadinessCheck(models.Model):
+    email_draft = models.ForeignKey(
+        EmailDraft,
+        on_delete=models.CASCADE,
+        related_name="readiness_checks"
+    )
+
+    title = models.CharField(max_length=255)
+    is_checked = models.BooleanField(default=False)
+
+    checked_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="checked_email_items"
+    )
+
+    checked_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.email_draft.client.name} - {self.title}"

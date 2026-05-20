@@ -1,6 +1,14 @@
 from django.contrib import admin
-from .models import UserProfile, Client, Contact, Product, Deal, ClientHealth
-
+from .models import (
+    UserProfile,
+    Client,
+    Contact,
+    Product,
+    Deal,
+    ClientHealth,
+    EmailDraft,
+    EmailReadinessCheck,
+)
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "role", "department")
@@ -72,3 +80,68 @@ class ClientHealthAdmin(admin.ModelAdmin):
     )
 
     readonly_fields = ("created_at", "updated_at")
+
+class EmailReadinessCheckInline(admin.TabularInline):
+    model = EmailReadinessCheck
+    extra = 1
+
+
+@admin.register(EmailDraft)
+class EmailDraftAdmin(admin.ModelAdmin):
+    list_display = (
+        "subject",
+        "client",
+        "contact",
+        "deal",
+        "tone",
+        "status",
+        "created_by",
+        "saved_at",
+        "updated_at",
+    )
+
+    search_fields = (
+        "subject",
+        "client__name",
+        "contact__name",
+        "contact__email",
+        "objective",
+        "ai_generated_draft",
+        "final_draft",
+    )
+
+    list_filter = (
+        "status",
+        "tone",
+        "client",
+        "created_by",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
+    inlines = [EmailReadinessCheckInline]
+
+
+@admin.register(EmailReadinessCheck)
+class EmailReadinessCheckAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "email_draft",
+        "is_checked",
+        "checked_by",
+        "checked_at",
+    )
+
+    search_fields = (
+        "title",
+        "email_draft__subject",
+        "email_draft__client__name",
+    )
+
+    list_filter = (
+        "is_checked",
+        "checked_by",
+    )
