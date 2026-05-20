@@ -13,6 +13,7 @@ from .models import (
     Meeting,
     MeetingAINote,
     Proposal,
+    AuditLog,
 )
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -325,4 +326,45 @@ class ProposalAdmin(admin.ModelAdmin):
     readonly_fields = (
         "created_at",
         "updated_at",
+    )
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "user",
+        "action",
+        "module",
+        "object_repr",
+        "created_at",
+    )
+
+    search_fields = (
+        "title",
+        "description",
+        "object_repr",
+        "user__username",
+        "user__email",
+    )
+
+    list_filter = (
+        "action",
+        "module",
+        "user",
+        "created_at",
+    )
+
+    readonly_fields = (
+        "user",
+        "action",
+        "module",
+        "title",
+        "description",
+        "object_id",
+        "object_repr",
+        "old_value",
+        "new_value",
+        "ip_address",
+        "user_agent",
+        "created_at",
     )

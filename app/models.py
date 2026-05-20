@@ -545,3 +545,68 @@ class Proposal(models.Model):
 
     def __str__(self):
         return f"{self.client.name} - {self.title}"
+
+class AuditLog(models.Model):
+    ACTION_CHOICES = [
+        ("created", "Created"),
+        ("updated", "Updated"),
+        ("deleted", "Deleted"),
+        ("completed", "Completed"),
+        ("generated", "Generated"),
+        ("downloaded", "Downloaded"),
+        ("login", "Login"),
+        ("logout", "Logout"),
+        ("password_reset", "Password Reset"),
+        ("permission_changed", "Permission Changed"),
+        ("status_changed", "Status Changed"),
+        ("note_added", "Note Added"),
+        ("attachment_added", "Attachment Added"),
+    ]
+
+    MODULE_CHOICES = [
+        ("auth", "Authentication"),
+        ("client", "Client"),
+        ("contact", "Contact"),
+        ("product", "Product"),
+        ("deal", "Deal"),
+        ("client_health", "Client Health"),
+        ("email", "AI Email Drafting"),
+        ("engagement", "Engagement"),
+        ("meeting", "Meeting Intelligence"),
+        ("proposal", "Proposal PDF"),
+        ("settings", "Settings"),
+        ("opportunity_radar", "Opportunity Radar"),
+        ("chatbot", "Ask Joe Chatbot"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="audit_logs"
+    )
+
+    action = models.CharField(max_length=50, choices=ACTION_CHOICES)
+    module = models.CharField(max_length=50, choices=MODULE_CHOICES)
+
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True, null=True)
+
+    object_id = models.PositiveIntegerField(blank=True, null=True)
+    object_repr = models.CharField(max_length=255, blank=True, null=True)
+
+    old_value = models.TextField(blank=True, null=True)
+    new_value = models.TextField(blank=True, null=True)
+
+    ip_address = models.GenericIPAddressField(blank=True, null=True)
+    user_agent = models.TextField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        username = self.user.username if self.user else "System"
+        return f"{username} - {self.action} - {self.module}"
