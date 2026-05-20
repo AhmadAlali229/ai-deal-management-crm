@@ -10,6 +10,8 @@ from .models import (
     EmailReadinessCheck,
     EngagementAlert,
     EngagementAction,
+    Meeting,
+    MeetingAINote,
 )
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -212,6 +214,75 @@ class EngagementActionAdmin(admin.ModelAdmin):
 
     list_filter = (
         "action_type",
+        "created_by",
+        "created_at",
+    )
+
+    readonly_fields = ("created_at",)
+
+class MeetingAINoteInline(admin.TabularInline):
+    model = MeetingAINote
+    extra = 1
+    readonly_fields = ("created_at",)
+
+
+@admin.register(Meeting)
+class MeetingAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "client",
+        "deal",
+        "status",
+        "scheduled_at",
+        "connected_by",
+        "created_by",
+        "created_at",
+    )
+
+    search_fields = (
+        "title",
+        "client__name",
+        "deal__name",
+        "meeting_link",
+        "pre_meeting_summary",
+        "post_meeting_summary",
+    )
+
+    list_filter = (
+        "status",
+        "client",
+        "scheduled_at",
+        "connected_by",
+        "created_by",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
+    inlines = [MeetingAINoteInline]
+
+
+@admin.register(MeetingAINote)
+class MeetingAINoteAdmin(admin.ModelAdmin):
+    list_display = (
+        "meeting",
+        "note_type",
+        "generated_by_ai",
+        "created_by",
+        "created_at",
+    )
+
+    search_fields = (
+        "meeting__title",
+        "meeting__client__name",
+        "content",
+    )
+
+    list_filter = (
+        "note_type",
+        "generated_by_ai",
         "created_by",
         "created_at",
     )

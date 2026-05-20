@@ -368,3 +368,112 @@ class EngagementAction(models.Model):
 
     def __str__(self):
         return f"{self.alert.client.name} - {self.action_type}"
+
+class Meeting(models.Model):
+    STATUS_CHOICES = [
+        ("scheduled", "Scheduled"),
+        ("connected", "Connected"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.CASCADE,
+        related_name="meetings"
+    )
+
+    deal = models.ForeignKey(
+        Deal,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="meetings"
+    )
+
+    title = models.CharField(max_length=255)
+    meeting_link = models.URLField(blank=True, null=True)
+
+    status = models.CharField(
+        max_length=50,
+        choices=STATUS_CHOICES,
+        default="scheduled"
+    )
+
+    scheduled_at = models.DateTimeField(blank=True, null=True)
+
+    pre_meeting_summary = models.TextField(blank=True, null=True)
+    client_context_summary = models.TextField(blank=True, null=True)
+
+    transcript = models.TextField(blank=True, null=True)
+    post_meeting_summary = models.TextField(blank=True, null=True)
+
+    action_items = models.TextField(blank=True, null=True)
+    follow_up_email_draft = models.TextField(blank=True, null=True)
+
+    connected_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="connected_meetings"
+    )
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_meetings"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-scheduled_at", "-created_at"]
+
+    def __str__(self):
+        return f"{self.client.name} - {self.title}"
+
+
+class MeetingAINote(models.Model):
+    NOTE_TYPE_CHOICES = [
+        ("live_note", "Live Note"),
+        ("talking_point", "Talking Point"),
+        ("objection", "Objection"),
+        ("next_step", "Next Step"),
+        ("risk", "Risk"),
+    ]
+
+    meeting = models.ForeignKey(
+        Meeting,
+        on_delete=models.CASCADE,
+        related_name="ai_notes"
+    )
+
+    note_type = models.CharField(
+        max_length=50,
+        choices=NOTE_TYPE_CHOICES,
+        default="live_note"
+    )
+
+    content = models.TextField()
+
+    generated_by_ai = models.BooleanField(default=True)
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="meeting_notes_created"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.meeting.title} - {self.note_type}"
