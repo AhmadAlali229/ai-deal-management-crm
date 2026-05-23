@@ -1,3 +1,5 @@
 ﻿Django==5.2.14
 psycopg2-binary==2.9.12
 python-dotenv==1.1.1
+djangorestframework==3.16.1
+djangorestframework-simplejwt==5.5.1
