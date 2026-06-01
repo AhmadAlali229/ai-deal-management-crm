@@ -1,0 +1,9 @@
+SUMMARY_EMAIL_PRIMARY_MODEL = "openai/gpt-oss-120b"
+
+SUMMARY_EMAIL_BACKUP_MODELS = [
+    "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile",
+]
+
+SUMMARY_EMAIL_TEMPERATURE = 0.4
+SUMMARY_EMAIL_MAX_TOKENS = 700
