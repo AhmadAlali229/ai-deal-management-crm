@@ -10,30 +10,22 @@ from .constants import (
 )
 
 
-def build_summary_email_prompt(
-    client_name,
-    contact_name,
-    deal_name,
-    objective,
-    tone,
-    context,
-):
+def build_summary_email_prompt(user_request, tone):
     return f"""
-Create a professional sales follow-up email.
+Create a professional sales email based on the user request.
 
-Client: {client_name}
-Contact: {contact_name}
-Deal: {deal_name}
-Objective: {objective}
-Tone: {tone}
-Context: {context}
+User request:
+{user_request}
+
+Tone:
+{tone}
 
 Requirements:
-- Keep it concise.
-- Make it professional and clear.
+- Return only the email content.
+- Keep it clear and professional.
 - Include a subject line.
-- Include a clear next step.
-- Do not invent facts outside the provided context.
+- Include a clear next step if applicable.
+- Do not invent facts outside the user request.
 """
 
 
@@ -57,8 +49,7 @@ def generate_summary_email(prompt):
                         "role": "system",
                         "content": (
                             "You are a sales assistant for Deal IQ. "
-                            "Write clear, professional, client-specific "
-                            "follow-up emails."
+                            "Write clear, professional sales emails."
                         ),
                     },
                     {
@@ -70,10 +61,7 @@ def generate_summary_email(prompt):
                 max_completion_tokens=SUMMARY_EMAIL_MAX_TOKENS,
             )
 
-            return {
-                "model": model_name,
-                "generated_email": completion.choices[0].message.content,
-            }
+            return completion.choices[0].message.content
 
         except Exception as error:
             last_error = str(error)
