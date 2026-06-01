@@ -37,6 +37,9 @@ from .serializers import (
     UserPermissionSerializer,
     UserProfileSerializer,
 )
+import os
+
+from groq import Groq
 
 
 class UserProfileViewSet(viewsets.ModelViewSet):
@@ -142,6 +145,7 @@ def summary_email_api(request):
 
     objective = request.data.get("objective", "")
     context = request.data.get("context", "")
+    tone = request.data.get("tone", "warm")
 
     if not objective and not context:
         return Response(
@@ -149,22 +153,79 @@ def summary_email_api(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    email_summary = {
+    groq_api_key = os.environ.get("GROQ_API_KEY")
+    groq_model = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+
+    if not groq_api_key:
+        return Response(
+            {"error": "GROQ_API_KEY is not configured."},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    prompt = f"""
+Create a professional sales follow-up email.
+
+Client: {client_name}
+Contact: {contact_name}
+Deal: {deal_name}
+Objective: {objective}
+Tone: {tone}
+Context: {context}
+
+Requirements:
+- Keep it concise.
+- Make it professional and clear.
+- Include a subject line.
+- Include a clear next step.
+- Do not invent facts outside the provided context.
+"""
+
+    try:
+        client_groq = Groq(api_key=groq_api_key)
+
+        completion = client_groq.chat.completions.create(
+            model=groq_model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a sales assistant for Deal IQ. "
+                        "Your task is to write clear, professional, "
+                        "client-specific follow-up emails."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": prompt,
+                },
+            ],
+            temperature=0.4,
+            max_completion_tokens=700,
+        )
+
+        generated_email = completion.choices[0].message.content
+
+    except Exception as error:
+        return Response(
+            {
+                "error": "Failed to generate summary email.",
+                "details": str(error),
+            },
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    response_data = {
         "client": client_name,
         "contact": contact_name,
         "deal": deal_name,
         "objective": objective,
-        "context": context,
-        "summary": (
-            f"Prepare a follow-up email for {client_name} "
-            f"regarding {deal_name}. "
-            f"The main objective is: {objective}."
-        ),
-        "status": "summary_generated",
-        "note": "This response is API-ready. AI generation can be connected later.",
+        "tone": tone,
+        "model": groq_model,
+        "generated_email": generated_email,
+        "status": "email_generated",
     }
 
-    return Response(email_summary, status=status.HTTP_200_OK)
+    return Response(response_data, status=status.HTTP_200_OK)
 
 
 @api_view(["POST"])
