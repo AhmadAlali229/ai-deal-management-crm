@@ -2,7 +2,6 @@ EMAIL_GENERATOR_PRIMARY_MODEL = "openai/gpt-oss-120b"
 
 EMAIL_GENERATOR_BACKUP_MODELS = [
     "openai/gpt-oss-20b",
-    "llama-3.3-70b-versatile",
 ]
 
 GROQ_CLIENT_PARAMS = {
@@ -16,14 +15,7 @@ GROQ_RESPONSE_FORMAT = {
 
 EMAIL_GENERATOR_PROMPT_TASK = """
 TASK:
-Generate a professional sales email for Deal IQ based only on the user request and selected tone.
-
-ROLE:
-You are a sales assistant for Deal IQ.
-
-INPUT:
-- user_request: The user's full request for the email.
-- tone: The requested writing tone.
+Generate a professional sales email for Deal IQ.
 
 GUIDELINES:
 - Return only valid JSON.
@@ -38,12 +30,4 @@ GUIDELINES:
     "email_content": string or null,
     "contact_email": string or null
   }
-"""
-
-EMAIL_GENERATOR_USER_PROMPT_TEMPLATE = """
-User request:
-{user_request}
-
-Tone:
-{tone}
 """

@@ -6,17 +6,12 @@ from .constants import (
     EMAIL_GENERATOR_BACKUP_MODELS,
     EMAIL_GENERATOR_PRIMARY_MODEL,
 )
-from .utils import (
-    EMPTY_EMAIL_GENERATOR_RESPONSE,
-    build_email_generator_prompt,
-    generate_email,
-)
+from .utils import EMPTY_EMAIL_GENERATOR_RESPONSE, generate_email
 
 
 @api_view(["POST"])
 def email_generator_api(request):
     user_request = request.data.get("user_request", "")
-    tone = request.data.get("tone", "professional")
 
     if not user_request.strip():
         return Response(
@@ -24,10 +19,10 @@ def email_generator_api(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    prompt = build_email_generator_prompt(
-        user_request=user_request,
-        tone=tone,
-    )
+    user_input = f"""
+User request:
+{user_request}
+"""
 
     models_to_try = [
         EMAIL_GENERATOR_PRIMARY_MODEL,
@@ -37,7 +32,7 @@ def email_generator_api(request):
     for model_name in models_to_try:
         try:
             generated_email = generate_email(
-                prompt=prompt,
+                user_input=user_input,
                 model_name=model_name,
             )
 
