@@ -5,28 +5,45 @@ EMAIL_GENERATOR_BACKUP_MODELS = [
     "llama-3.3-70b-versatile",
 ]
 
-GROQ_CLIENT_OPTIONS = {
+GROQ_CLIENT_PARAMS = {
+    "temperature": 0.4,
     "timeout": 20.0,
 }
 
-GROQ_COMPLETION_OPTIONS = {
-    "temperature": 0.4,
+GROQ_RESPONSE_FORMAT = {
+    "type": "json_object",
 }
 
-EMAIL_GENERATOR_PROMPT_TASK = "TASK: Generate a professional sales email for Deal IQ based only on the user request and selected tone. ROLE: You are a sales assistant for Deal IQ. GUIDELINES: Write a clear and professional sales email. Return only the generated email content. Include a subject line. Keep the email concise and actionable. Include a clear next step when possible. Do not explain your answer. Do not add extra notes. Do not invent facts outside the user request."
+EMAIL_GENERATOR_PROMPT_TASK = """
+TASK:
+Generate a professional sales email for Deal IQ based only on the user request and selected tone.
+
+ROLE:
+You are a sales assistant for Deal IQ.
+
+INPUT:
+- user_request: The user's full request for the email.
+- tone: The requested writing tone.
+
+GUIDELINES:
+- Return only valid JSON.
+- Do not return markdown.
+- Do not wrap the JSON in code fences.
+- Do not add explanations.
+- Do not invent facts outside the user request.
+- Use null for any field that cannot be generated.
+- The JSON object must contain exactly these keys:
+  {
+    "subject": string or null,
+    "email_content": string or null,
+    "contact_email": string or null
+  }
+"""
 
 EMAIL_GENERATOR_USER_PROMPT_TEMPLATE = """
-Create a professional sales email using the provided input.
+User request:
+{user_request}
 
-Input:
-User Request: {user_request}
-Tone: {tone}
-
-Guidelines:
-- Return only the generated email content.
-- Keep it clear and professional.
-- Include a subject line.
-- Include a clear next step if applicable.
-- Do not invent facts outside the user request.
-- Match the requested tone.
+Tone:
+{tone}
 """

@@ -1,3 +1,4 @@
+import json
 import os
 
 from groq import Groq
@@ -5,9 +6,16 @@ from groq import Groq
 from .constants import (
     EMAIL_GENERATOR_PROMPT_TASK,
     EMAIL_GENERATOR_USER_PROMPT_TEMPLATE,
-    GROQ_CLIENT_OPTIONS,
-    GROQ_COMPLETION_OPTIONS,
+    GROQ_CLIENT_PARAMS,
+    GROQ_RESPONSE_FORMAT,
 )
+
+
+EMPTY_EMAIL_GENERATOR_RESPONSE = {
+    "subject": None,
+    "email_content": None,
+    "contact_email": None,
+}
 
 
 def build_email_generator_prompt(user_request, tone):
@@ -18,12 +26,12 @@ def build_email_generator_prompt(user_request, tone):
 
 
 def generate_email(prompt, model_name):
-    client = Groq(
+    groq_client = Groq(
         api_key=os.environ.get("GROQ_API_KEY"),
-        **GROQ_CLIENT_OPTIONS,
+        **GROQ_CLIENT_PARAMS,
     )
 
-    completion = client.chat.completions.create(
+    completion = groq_client.chat.completions.create(
         model=model_name,
         messages=[
             {
@@ -35,7 +43,14 @@ def generate_email(prompt, model_name):
                 "content": prompt,
             },
         ],
-        **GROQ_COMPLETION_OPTIONS,
+        response_format=GROQ_RESPONSE_FORMAT,
     )
 
-    return completion.choices[0].message.content
+    content = completion.choices[0].message.content
+    parsed_response = json.loads(content)
+
+    return {
+        "subject": parsed_response.get("subject"),
+        "email_content": parsed_response.get("email_content"),
+        "contact_email": parsed_response.get("contact_email"),
+    }

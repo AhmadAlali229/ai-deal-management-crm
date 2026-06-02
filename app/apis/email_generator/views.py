@@ -6,7 +6,11 @@ from .constants import (
     EMAIL_GENERATOR_BACKUP_MODELS,
     EMAIL_GENERATOR_PRIMARY_MODEL,
 )
-from .utils import build_email_generator_prompt, generate_email
+from .utils import (
+    EMPTY_EMAIL_GENERATOR_RESPONSE,
+    build_email_generator_prompt,
+    generate_email,
+)
 
 
 @api_view(["POST"])
@@ -16,7 +20,7 @@ def email_generator_api(request):
 
     if not user_request.strip():
         return Response(
-            {"generated_email": None},
+            EMPTY_EMAIL_GENERATOR_RESPONSE,
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -38,7 +42,7 @@ def email_generator_api(request):
             )
 
             return Response(
-                {"generated_email": generated_email},
+                generated_email,
                 status=status.HTTP_200_OK,
             )
 
@@ -46,6 +50,6 @@ def email_generator_api(request):
             continue
 
     return Response(
-        {"generated_email": None},
+        EMPTY_EMAIL_GENERATOR_RESPONSE,
         status=status.HTTP_502_BAD_GATEWAY,
     )
