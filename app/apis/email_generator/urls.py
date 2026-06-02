@@ -1,5 +1,7 @@
-from django.urls import include, path
+from django.urls import path
+
+from .views import email_generator_api
 
 urlpatterns = [
-    path("ai/email-generator/", include("app.apis.email_generator.urls")),
+    path("", email_generator_api, name="email-generator"),
 ]
