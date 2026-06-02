@@ -1,5 +1,5 @@
 from django.urls import include, path
 
 urlpatterns = [
-    path("ai/summary-email/", include("app.apis.summary_email.urls")),
+    path("ai/email-generator/", include("app.apis.email_generator.urls")),
 ]
