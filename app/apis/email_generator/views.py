@@ -2,6 +2,10 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from .constants import (
+    EMAIL_GENERATOR_BACKUP_MODELS,
+    EMAIL_GENERATOR_PRIMARY_MODEL,
+)
 from .utils import build_email_generator_prompt, generate_email
 
 
@@ -12,7 +16,7 @@ def email_generator_api(request):
 
     if not user_request.strip():
         return Response(
-            {"error": "user_request is required."},
+            {"generated_email": None},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -21,25 +25,27 @@ def email_generator_api(request):
         tone=tone,
     )
 
-    try:
-        generated_email = generate_email(prompt)
+    models_to_try = [
+        EMAIL_GENERATOR_PRIMARY_MODEL,
+        *EMAIL_GENERATOR_BACKUP_MODELS,
+    ]
 
-    except ValueError as error:
-        return Response(
-            {"error": str(error)},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    for model_name in models_to_try:
+        try:
+            generated_email = generate_email(
+                prompt=prompt,
+                model_name=model_name,
+            )
 
-    except RuntimeError as error:
-        return Response(
-            {
-                "error": "Failed to generate email.",
-                "details": str(error),
-            },
-            status=status.HTTP_502_BAD_GATEWAY,
-        )
+            return Response(
+                {"generated_email": generated_email},
+                status=status.HTTP_200_OK,
+            )
+
+        except Exception:
+            continue
 
     return Response(
-        {"generated_email": generated_email},
-        status=status.HTTP_200_OK,
+        {"generated_email": None},
+        status=status.HTTP_502_BAD_GATEWAY,
     )

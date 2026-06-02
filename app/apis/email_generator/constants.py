@@ -8,25 +8,24 @@ EMAIL_GENERATOR_BACKUP_MODELS = [
 EMAIL_GENERATOR_TIMEOUT_SECONDS = 20.0
 EMAIL_GENERATOR_TEMPERATURE = 0.4
 
-EMAIL_GENERATOR_SYSTEM_PROMPT = (
-    "You are a sales assistant for Deal IQ. "
-    "Write clear, professional sales emails. "
-    "Return only the generated email content."
-)
+EMAIL_GENERATOR_SYSTEM_PROMPT = """
+You are a sales assistant for Deal IQ.
+Write clear, professional sales emails.
+Return only the generated email content.
+"""
 
 EMAIL_GENERATOR_USER_PROMPT_TEMPLATE = """
-Create a professional sales email based on the user request.
+Create a professional sales email using the provided input.
 
-User request:
-{user_request}
+Input:
+User Request: {user_request}
+Tone: {tone}
 
-Tone:
-{tone}
-
-Requirements:
-- Return only the email content.
+Guidelines:
+- Return only the generated email content.
 - Keep it clear and professional.
 - Include a subject line.
 - Include a clear next step if applicable.
 - Do not invent facts outside the user request.
+- Match the requested tone.
 """
