@@ -2,11 +2,15 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from app.apis.utils import call_groq_json_model
+
 from .constants import (
     EMAIL_GENERATOR_BACKUP_MODELS,
     EMAIL_GENERATOR_PRIMARY_MODEL,
+    EMAIL_GENERATOR_PROMPT_TASK,
+    EMPTY_EMAIL_GENERATOR_RESPONSE,
+    GROQ_COMPLETION_PARAMS,
 )
-from .utils import EMPTY_EMAIL_GENERATOR_RESPONSE, generate_email
 
 
 @api_view(["POST"])
@@ -31,17 +35,23 @@ User request:
 
     for model_name in models_to_try:
         try:
-            generated_email = generate_email(
-                user_input=user_input,
+            llm_response = call_groq_json_model(
                 model_name=model_name,
+                system_prompt=EMAIL_GENERATOR_PROMPT_TASK,
+                user_input=user_input,
+                groq_params=GROQ_COMPLETION_PARAMS,
             )
 
-            return Response(
-                generated_email,
-                status=status.HTTP_200_OK,
-            )
+            response_data = {
+                "subject": llm_response.get("subject"),
+                "email_content": llm_response.get("email_content"),
+                "contact_email": llm_response.get("contact_email"),
+            }
 
-        except Exception:
+            return Response(response_data, status=status.HTTP_200_OK)
+
+        except Exception as error:
+            print(f"Email generator failed with {model_name}: {error}")
             continue
 
     return Response(

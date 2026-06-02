@@ -4,13 +4,10 @@ EMAIL_GENERATOR_BACKUP_MODELS = [
     "openai/gpt-oss-20b",
 ]
 
-GROQ_CLIENT_PARAMS = {
+GROQ_COMPLETION_PARAMS = {
     "temperature": 0.4,
     "timeout": 20.0,
-}
-
-GROQ_RESPONSE_FORMAT = {
-    "type": "json_object",
+    "response_format": {"type": "json_object"},
 }
 
 EMAIL_GENERATOR_PROMPT_TASK = """
@@ -31,3 +28,9 @@ GUIDELINES:
     "contact_email": string or null
   }
 """
+
+EMPTY_EMAIL_GENERATOR_RESPONSE = {
+    "subject": None,
+    "email_content": None,
+    "contact_email": None,
+}
