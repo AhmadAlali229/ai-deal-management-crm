@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from app.apis.utils import call_groq_json_model
 
 from .constants import (
-    EMAIL_GENERATOR_BACKUP_MODELS,
+    EMAIL_GENERATOR_BACKUP_MODEL,
     EMAIL_GENERATOR_PRIMARY_MODEL,
     EMAIL_GENERATOR_PROMPT_TASK,
     EMPTY_EMAIL_GENERATOR_RESPONSE,
@@ -28,33 +28,33 @@ User request:
 {user_request}
 """
 
-    models_to_try = [
-        EMAIL_GENERATOR_PRIMARY_MODEL,
-        *EMAIL_GENERATOR_BACKUP_MODELS,
-    ]
+    try:
+        llm_response = call_groq_json_model(
+            model_name=EMAIL_GENERATOR_PRIMARY_MODEL,
+            system_prompt=EMAIL_GENERATOR_PROMPT_TASK,
+            user_input=user_input,
+            groq_params=GROQ_COMPLETION_PARAMS,
+        )
 
-    for model_name in models_to_try:
+    except Exception:
         try:
             llm_response = call_groq_json_model(
-                model_name=model_name,
+                model_name=EMAIL_GENERATOR_BACKUP_MODEL,
                 system_prompt=EMAIL_GENERATOR_PROMPT_TASK,
                 user_input=user_input,
                 groq_params=GROQ_COMPLETION_PARAMS,
             )
 
-            response_data = {
-                "subject": llm_response.get("subject"),
-                "email_content": llm_response.get("email_content"),
-                "contact_email": llm_response.get("contact_email"),
-            }
+        except Exception:
+            return Response(
+                EMPTY_EMAIL_GENERATOR_RESPONSE,
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
-            return Response(response_data, status=status.HTTP_200_OK)
+    response_data = {
+        "subject": llm_response.get("subject"),
+        "email_content": llm_response.get("email_content"),
+        "contact_email": llm_response.get("contact_email"),
+    }
 
-        except Exception as error:
-            print(f"Email generator failed with {model_name}: {error}")
-            continue
-
-    return Response(
-        EMPTY_EMAIL_GENERATOR_RESPONSE,
-        status=status.HTTP_502_BAD_GATEWAY,
-    )
+    return Response(response_data, status=status.HTTP_200_OK)
