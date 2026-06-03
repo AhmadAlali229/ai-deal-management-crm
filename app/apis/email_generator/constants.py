@@ -1,8 +1,7 @@
 EMAIL_GENERATOR_PRIMARY_MODEL = "openai/gpt-oss-120b"
 
-EMAIL_GENERATOR_BACKUP_MODELS = [
-    "openai/gpt-oss-20b",
-]
+EMAIL_GENERATOR_BACKUP_MODELS = "openai/gpt-oss-20b"
+
 
 GROQ_COMPLETION_PARAMS = {
     "temperature": 0.4,
