@@ -1,59 +1,41 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block title %}Proposal Generator | Deal IQ{% endblock %}
+{% block title %}Proposal | Deal IQ{% endblock %}
+{% block page_title %}Proposal{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'services/proposal_generator/proposal_generator.css' %}">
 {% endblock %}
 
 {% block content %}
-<section class="page-header">
-    <h1>Proposal Generator</h1>
-    <p>Generate a structured proposal from client context and opportunity details.</p>
+<section class="page-heading">
+    <div>
+        <h2>Proposal Generator</h2>
+        <p>Create a structured proposal using client, deal, product, and health context.</p>
+    </div>
+    <a href="{% url 'clients' %}" class="btn secondary">Back to Clients</a>
 </section>
 
-<section class="card auth-card">
-    <h3>Login</h3>
-
-    <div class="form-group">
-        <label for="proposalUsername">Username</label>
-        <input id="proposalUsername" type="text" placeholder="Enter username">
+{% if selected_client %}
+    <div class="context-note">
+        Using context from <strong>{{ selected_client.name }}</strong>. Review the request before generating.
     </div>
-
-    <div class="form-group">
-        <label for="proposalPassword">Password</label>
-        <input id="proposalPassword" type="password" placeholder="Enter password">
-    </div>
-
-    <div class="button-row">
-        <button id="proposalLoginBtn" class="secondary-button">Login</button>
-        <button id="proposalLogoutBtn" class="secondary-button">Logout</button>
-    </div>
-
-    <div id="proposalAuthStatus" class="helper-text"></div>
-</section>
+{% endif %}
 
 <section class="card">
     <div class="form-group">
         <label for="proposalUserRequest">User Request</label>
         <textarea
             id="proposalUserRequest"
-            placeholder="Example: Create a proposal for Namaa Education. The client is interested in HYRDD to improve candidate screening and shortlisting."
-        ></textarea>
-        <div class="helper-text">
-            Add client context, problem, solution idea, expected value, timeline, and next step.
-        </div>
+            placeholder="Example: Create a proposal for Namaa Education. Include problem, proposed solution, expected value, timeline, and next step."
+        >{{ prefill_request }}</textarea>
+        <div class="helper-text">Add business context, scope, value, pilot timeline, and the desired next step.</div>
     </div>
 
     <div class="button-row">
-        <button id="generateProposalBtn" class="primary-button">
-            Generate Proposal
-        </button>
-
-        <button id="clearProposalBtn" class="secondary-button">
-            Clear
-        </button>
+        <button id="generateProposalBtn" class="btn primary" type="button">Generate Proposal</button>
+        <button id="clearProposalBtn" class="btn secondary" type="button">Clear</button>
     </div>
 
     <div id="proposalError" class="error-message" style="display: none;"></div>
@@ -62,39 +44,72 @@
 
 <section id="proposalResultArea" class="result-area" style="display: none;">
     <div class="proposal-actions">
-        <button id="copyProposalBtn" class="secondary-button">Copy Full Proposal</button>
+        <button id="downloadProposalBtn" class="btn primary" type="button">Download PDF</button>
+        <button id="printProposalBtn" class="btn secondary" type="button">Print / Save as PDF</button>
+        <button id="copyProposalBtn" class="btn secondary" type="button">Copy Full Proposal</button>
     </div>
 
-    <div class="result-grid">
-        <div class="result-card">
-            <h3>Proposal Title</h3>
-            <p id="proposalTitle" class="empty-state">No title generated yet.</p>
-        </div>
+    <div class="pdf-preview">
+        <article class="pdf-page" id="proposalPdf">
+            <header class="pdf-header">
+                <img id="proposalLogo" src="{% static 'base/kabi-logo.png' %}" alt="KABI logo">
+                <div class="pdf-title-block">
+                    <div class="pdf-title" id="proposalTitle">Proposal</div>
+                    <small id="proposalDate"></small>
+                </div>
+            </header>
 
-        <div class="result-card">
-            <h3>Client Summary</h3>
-            <p id="clientSummary" class="empty-state">No client summary generated yet.</p>
-        </div>
+            <section class="pdf-section">
+                <h3>Client</h3>
+                {% if selected_client %}
+                    <p>
+                        <strong>{{ selected_client.name }}</strong><br>
+                        {{ selected_client.industry|default:"Industry not specified" }} / {{ selected_client.segment|default:"Segment not specified" }}
+                        {% with contact=selected_client.contacts.first %}
+                            {% if contact %}<br>Contact: {{ contact.name }}{% if contact.title %} / {{ contact.title }}{% endif %}{% endif %}
+                        {% endwith %}
+                    </p>
+                {% else %}
+                    <p id="clientSummary">Client context will appear here after generation.</p>
+                {% endif %}
+            </section>
 
-        <div class="result-card">
-            <h3>Problem Statement</h3>
-            <p id="problemStatement" class="empty-state">No problem statement generated yet.</p>
-        </div>
+            {% if selected_client %}
+                <section class="pdf-section">
+                    <h3>Products</h3>
+                    <p>
+                        {% for deal in selected_client.deals.all %}
+                            {{ deal.product.name }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            Product not specified
+                        {% endfor %}
+                    </p>
+                </section>
+            {% endif %}
 
-        <div class="result-card">
-            <h3>Proposed Solution</h3>
-            <p id="proposedSolution" class="empty-state">No proposed solution generated yet.</p>
-        </div>
+            <section class="pdf-section">
+                <h3>Situation</h3>
+                <p id="clientSummaryGenerated">No client summary generated yet.</p>
+            </section>
 
-        <div class="result-card">
-            <h3>Expected Value</h3>
-            <p id="expectedValue" class="empty-state">No expected value generated yet.</p>
-        </div>
+            <section class="pdf-section">
+                <h3>Problem Statement</h3>
+                <p id="problemStatement">No problem statement generated yet.</p>
+            </section>
 
-        <div class="result-card">
-            <h3>Next Step</h3>
-            <p id="nextStep" class="empty-state">No next step generated yet.</p>
-        </div>
+            <section class="pdf-section">
+                <h3>Recommended Proposal</h3>
+                <p id="proposedSolution">No proposed solution generated yet.</p>
+                <ul>
+                    <li id="expectedValue">No expected value generated yet.</li>
+                </ul>
+            </section>
+
+            <section class="pdf-section">
+                <h3>Next Step</h3>
+                <p id="nextStep">No next step generated yet.</p>
+            </section>
+        </article>
     </div>
 </section>
 {% endblock %}

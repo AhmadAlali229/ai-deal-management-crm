@@ -1,9 +1,184 @@
-from django.views.generic import TemplateView
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Q, Sum
+from django.views.generic import ListView, TemplateView
+
+from .models import (
+    Client,
+    Deal,
+    EmailDraft,
+    EngagementAlert,
+    Meeting,
+    Proposal,
+)
 
 
-class EmailGeneratorPageView(TemplateView):
+class HomePageView(LoginRequiredMixin, TemplateView):
+    template_name = "home/home.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        open_deals = Deal.objects.exclude(stage__in=["closed_won", "closed_lost"])
+
+        context.update(
+            {
+                "total_clients": Client.objects.count(),
+                "active_clients": Client.objects.filter(status="active").count(),
+                "upsell_ready_clients": Client.objects.filter(status="upsell_ready").count(),
+                "retention_risk_clients": Client.objects.filter(status="retention_risk").count(),
+                "open_deals_count": open_deals.count(),
+                "pipeline_value": open_deals.aggregate(total=Sum("value"))["total"] or 0,
+                "open_alerts": EngagementAlert.objects.filter(status__in=["open", "in_progress"]).count(),
+                "scheduled_meetings": Meeting.objects.filter(status="scheduled").count(),
+                "ready_proposals": Proposal.objects.filter(status="ready").count(),
+                "ready_email_drafts": EmailDraft.objects.filter(status="ready").count(),
+                "recent_clients": Client.objects.order_by("-created_at")[:6],
+                "latest_deals": Deal.objects.select_related("client", "product", "owner")[:6],
+            }
+        )
+        return context
+
+
+class ClientsPageView(LoginRequiredMixin, ListView):
+    model = Client
+    template_name = "clients/clients.html"
+    context_object_name = "clients"
+    paginate_by = 25
+
+    def get_queryset(self):
+        queryset = (
+            Client.objects.prefetch_related("contacts", "deals")
+            .select_related("health")
+            .order_by("name")
+        )
+        self.search_query = self.request.GET.get("q", "").strip()
+        self.status_filter = self.request.GET.get("status", "").strip()
+        self.industry_filter = self.request.GET.get("industry", "").strip()
+
+        if self.search_query:
+            queryset = queryset.filter(
+                Q(name__icontains=self.search_query)
+                | Q(industry__icontains=self.search_query)
+                | Q(segment__icontains=self.search_query)
+                | Q(country__icontains=self.search_query)
+                | Q(city__icontains=self.search_query)
+            )
+
+        if self.status_filter:
+            queryset = queryset.filter(status=self.status_filter)
+
+        if self.industry_filter:
+            queryset = queryset.filter(industry=self.industry_filter)
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            {
+                "search_query": self.search_query,
+                "status_filter": self.status_filter,
+                "industry_filter": self.industry_filter,
+                "status_choices": Client.STATUS_CHOICES,
+                "industry_choices": (
+                    Client.objects.exclude(industry__isnull=True)
+                    .exclude(industry="")
+                    .order_by("industry")
+                    .values_list("industry", flat=True)
+                    .distinct()
+                ),
+            }
+        )
+        return context
+
+
+class ClientPromptContextMixin:
+    prompt_kind = "email"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        client = self.get_client()
+        context["selected_client"] = client
+        context["prefill_request"] = self.build_prefill_request(client) if client else ""
+        return context
+
+    def get_client(self):
+        client_id = self.request.GET.get("client_id")
+        if not client_id:
+            return None
+
+        try:
+            return (
+                Client.objects.select_related("health")
+                .prefetch_related("contacts", "deals__product")
+                .get(pk=client_id)
+            )
+        except (Client.DoesNotExist, ValueError):
+            return None
+
+    def build_prefill_request(self, client):
+        primary_contact = client.contacts.filter(is_primary=True).first() or client.contacts.first()
+        latest_deal = client.deals.select_related("product").first()
+        parts = [
+            f"Client: {client.name}",
+            f"Industry: {client.industry or 'Not specified'}",
+            f"Segment: {client.segment or 'Not specified'}",
+            f"Status: {client.get_status_display()}",
+        ]
+
+        if client.main_profile:
+            parts.append(f"Client profile: {client.main_profile}")
+
+        if primary_contact:
+            contact_bits = [primary_contact.name]
+            if primary_contact.title:
+                contact_bits.append(primary_contact.title)
+            if primary_contact.email:
+                contact_bits.append(primary_contact.email)
+            parts.append(f"Primary contact: {', '.join(contact_bits)}")
+
+        if latest_deal:
+            parts.extend(
+                [
+                    f"Deal: {latest_deal.name}",
+                    f"Product: {latest_deal.product.name}",
+                    f"Stage: {latest_deal.get_stage_display()}",
+                    f"Priority: {latest_deal.get_priority_display()}",
+                    f"Value: {latest_deal.value or 'Not specified'}",
+                ]
+            )
+            if latest_deal.outside_signal:
+                parts.append(f"Outside signal: {latest_deal.outside_signal}")
+            if latest_deal.notes:
+                parts.append(f"Deal notes: {latest_deal.notes}")
+
+        health = getattr(client, "health", None)
+        if health and self.prompt_kind == "proposal":
+            parts.extend(
+                [
+                    f"Health score: {health.health_score}",
+                    f"Retention likelihood: {health.retention_likelihood}",
+                    f"Churn risk: {health.churn_risk}",
+                    f"Expansion potential: {health.expansion_potential}",
+                ]
+            )
+            if health.ai_summary:
+                parts.append(f"Health summary: {health.ai_summary}")
+            if health.recommended_action:
+                parts.append(f"Recommended action: {health.recommended_action}")
+
+        if self.prompt_kind == "email":
+            parts.append("Task: Write a professional follow-up sales email using this context.")
+        else:
+            parts.append("Task: Create a concise business proposal using this context.")
+
+        return "\n".join(parts)
+
+
+class EmailGeneratorPageView(ClientPromptContextMixin, LoginRequiredMixin, TemplateView):
     template_name = "services/email_generator/email_generator.html"
+    prompt_kind = "email"
 
 
-class ProposalGeneratorPageView(TemplateView):
+class ProposalGeneratorPageView(ClientPromptContextMixin, LoginRequiredMixin, TemplateView):
     template_name = "services/proposal_generator/proposal_generator.html"
+    prompt_kind = "proposal"

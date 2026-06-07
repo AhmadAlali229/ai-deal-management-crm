@@ -1,9 +1,133 @@
 .proposal-actions {
     display: flex;
     justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
     margin-bottom: 16px;
 }
 
-.result-grid {
-    grid-template-columns: 1fr;
+.pdf-preview {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: auto;
+    padding: 26px 18px;
+}
+
+.pdf-page {
+    background: #ffffff;
+    margin: 0 auto;
+    padding: 36px 40px;
+    width: min(980px, 100%);
+    min-height: 760px;
+    border: 1px solid #edf3ef;
+    box-shadow: 0 10px 30px rgba(20, 40, 34, 0.08);
+}
+
+.pdf-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: flex-start;
+    border-bottom: 2px solid var(--green-light);
+    padding-bottom: 18px;
+    margin-bottom: 26px;
+}
+
+.pdf-header img {
+    max-width: 155px;
+    max-height: 52px;
+    object-fit: contain;
+}
+
+.pdf-title-block {
+    text-align: right;
+}
+
+.pdf-title {
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--green-dark);
+}
+
+.pdf-title-block small {
+    display: block;
+    margin-top: 6px;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.pdf-section {
+    margin: 22px 0;
+}
+
+.pdf-section h3 {
+    color: var(--green-dark);
+    font-size: 16px;
+    margin: 0 0 10px;
+}
+
+.pdf-section p,
+.pdf-section li {
+    color: var(--mid);
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.pdf-section p {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.pdf-section ul {
+    margin: 10px 0 0;
+    padding-left: 22px;
+}
+
+@media print {
+    .sidebar,
+    .topbar,
+    .page-heading,
+    .card,
+    .proposal-actions,
+    .success-message,
+    .error-message {
+        display: none !important;
+    }
+
+    .app-shell,
+    .main-panel,
+    .content {
+        display: block;
+        padding: 0;
+    }
+
+    .pdf-preview {
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+    }
+
+    .pdf-page {
+        border: 0;
+        box-shadow: none;
+        width: auto;
+        min-height: auto;
+    }
+}
+
+@media (max-width: 760px) {
+    .pdf-page {
+        padding: 24px;
+    }
+
+    .pdf-header {
+        display: block;
+    }
+
+    .pdf-title-block {
+        margin-top: 18px;
+        text-align: left;
+    }
 }

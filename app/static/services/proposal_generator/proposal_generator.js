@@ -1,54 +1,35 @@
-const proposalLoginBtn = document.getElementById("proposalLoginBtn");
-const proposalLogoutBtn = document.getElementById("proposalLogoutBtn");
-const proposalUsernameInput = document.getElementById("proposalUsername");
-const proposalPasswordInput = document.getElementById("proposalPassword");
-const proposalAuthStatus = document.getElementById("proposalAuthStatus");
-
 const generateProposalBtn = document.getElementById("generateProposalBtn");
 const clearProposalBtn = document.getElementById("clearProposalBtn");
 const copyProposalBtn = document.getElementById("copyProposalBtn");
-
 const proposalUserRequestInput = document.getElementById("proposalUserRequest");
-
 const proposalError = document.getElementById("proposalError");
 const proposalSuccess = document.getElementById("proposalSuccess");
 const proposalResultArea = document.getElementById("proposalResultArea");
-
 const proposalTitle = document.getElementById("proposalTitle");
-const clientSummary = document.getElementById("clientSummary");
+const clientSummaryGenerated = document.getElementById("clientSummaryGenerated");
 const problemStatement = document.getElementById("problemStatement");
 const proposedSolution = document.getElementById("proposedSolution");
 const expectedValue = document.getElementById("expectedValue");
 const nextStep = document.getElementById("nextStep");
+const proposalDate = document.getElementById("proposalDate");
+const proposalPdf = document.getElementById("proposalPdf");
+const downloadProposalBtn = document.getElementById("downloadProposalBtn");
+const printProposalBtn = document.getElementById("printProposalBtn");
 
 let latestProposalData = null;
 
-function getAccessToken() {
-    return localStorage.getItem("access_token");
-}
-
-function getRefreshToken() {
-    return localStorage.getItem("refresh_token");
-}
-
-function setTokens(access, refresh) {
-    localStorage.setItem("access_token", access);
-    localStorage.setItem("refresh_token", refresh);
-    updateProposalAuthStatus();
-}
-
-function clearTokens() {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
-    updateProposalAuthStatus();
-}
-
-function updateProposalAuthStatus() {
-    if (getAccessToken()) {
-        proposalAuthStatus.textContent = "Logged in. Token is saved in this browser.";
-    } else {
-        proposalAuthStatus.textContent = "Not logged in.";
+function getCsrfToken() {
+    const metaToken = document.querySelector('meta[name="csrf-token"]');
+    if (metaToken && metaToken.content) {
+        return metaToken.content;
     }
+
+    const cookie = document.cookie
+        .split(";")
+        .map((item) => item.trim())
+        .find((item) => item.startsWith("csrftoken="));
+
+    return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
 }
 
 function showProposalError(message) {
@@ -78,120 +59,12 @@ function setTextOrEmpty(element, value, emptyMessage) {
     }
 }
 
-async function loginProposalPage() {
-    const username = proposalUsernameInput.value.trim();
-    const password = proposalPasswordInput.value.trim();
-
-    if (!username || !password) {
-        showProposalError("Please enter username and password.");
-        return;
-    }
-
-    try {
-        const response = await fetch("/api/auth/login/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                username: username,
-                password: password
-            })
-        });
-
-        if (!response.ok) {
-            throw new Error(`Login failed with status ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        setTokens(data.access, data.refresh);
-        showProposalSuccess("Logged in successfully.");
-
-        proposalPasswordInput.value = "";
-    } catch (error) {
-        showProposalError("Login failed. Check username/password.");
-        console.error(error);
-    }
-}
-
-async function refreshAccessToken() {
-    const refreshToken = getRefreshToken();
-
-    if (!refreshToken) {
-        return null;
-    }
-
-    try {
-        const response = await fetch("/api/auth/refresh/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                refresh: refreshToken
-            })
-        });
-
-        if (!response.ok) {
-            clearTokens();
-            return null;
-        }
-
-        const data = await response.json();
-
-        localStorage.setItem("access_token", data.access);
-        updateProposalAuthStatus();
-
-        return data.access;
-    } catch (error) {
-        clearTokens();
-        return null;
-    }
-}
-
-async function apiFetchWithAuth(url, options) {
-    let accessToken = getAccessToken();
-
-    let response = await fetch(url, {
-        ...options,
-        headers: {
-            ...options.headers,
-            "Authorization": `Bearer ${accessToken}`
-        }
-    });
-
-    if (response.status === 401) {
-        accessToken = await refreshAccessToken();
-
-        if (!accessToken) {
-            throw new Error("Authentication expired. Please login again.");
-        }
-
-        response = await fetch(url, {
-            ...options,
-            headers: {
-                ...options.headers,
-                "Authorization": `Bearer ${accessToken}`
-            }
-        });
-    }
-
-    return response;
-}
-
 async function generateProposal() {
     clearProposalMessages();
 
     const userRequest = proposalUserRequestInput.value.trim();
-
     if (!userRequest) {
         showProposalError("Please write a user request first.");
-        return;
-    }
-
-    if (!getAccessToken()) {
-        showProposalError("Please login first.");
         return;
     }
 
@@ -199,32 +72,35 @@ async function generateProposal() {
     generateProposalBtn.textContent = "Generating...";
 
     try {
-        const response = await apiFetchWithAuth("/api/v1/proposal-generator/", {
+        const response = await fetch("/api/v1/proposal-generator/", {
             method: "POST",
+            credentials: "same-origin",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCsrfToken()
             },
-            body: JSON.stringify({
-                user_request: userRequest
-            })
+            body: JSON.stringify({ user_request: userRequest })
         });
+
+        if (response.status === 403 || response.status === 401) {
+            window.location.href = `/login/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+            return;
+        }
 
         if (!response.ok) {
             throw new Error(`Request failed with status ${response.status}`);
         }
 
         const data = await response.json();
-
         latestProposalData = data;
         proposalResultArea.style.display = "block";
-
-        setTextOrEmpty(proposalTitle, data.proposal_title, "No title generated.");
-        setTextOrEmpty(clientSummary, data.client_summary, "No client summary generated.");
+        setTextOrEmpty(proposalTitle, data.proposal_title, "Proposal");
+        setTextOrEmpty(clientSummaryGenerated, data.client_summary, "No client summary generated.");
         setTextOrEmpty(problemStatement, data.problem_statement, "No problem statement generated.");
         setTextOrEmpty(proposedSolution, data.proposed_solution, "No proposed solution generated.");
         setTextOrEmpty(expectedValue, data.expected_value, "No expected value generated.");
         setTextOrEmpty(nextStep, data.next_step, "No next step generated.");
-
+        proposalDate.textContent = new Date().toLocaleDateString();
         showProposalSuccess("Proposal generated successfully.");
     } catch (error) {
         showProposalError(error.message || "Something went wrong while generating the proposal.");
@@ -240,13 +116,13 @@ function clearProposalPage() {
     proposalResultArea.style.display = "none";
     latestProposalData = null;
     clearProposalMessages();
-
-    setTextOrEmpty(proposalTitle, null, "No title generated yet.");
-    setTextOrEmpty(clientSummary, null, "No client summary generated yet.");
+    setTextOrEmpty(proposalTitle, null, "Proposal");
+    setTextOrEmpty(clientSummaryGenerated, null, "No client summary generated yet.");
     setTextOrEmpty(problemStatement, null, "No problem statement generated yet.");
     setTextOrEmpty(proposedSolution, null, "No proposed solution generated yet.");
     setTextOrEmpty(expectedValue, null, "No expected value generated yet.");
     setTextOrEmpty(nextStep, null, "No next step generated yet.");
+    proposalDate.textContent = "";
 }
 
 function buildFullProposalText(data) {
@@ -278,7 +154,6 @@ async function copyFullProposal() {
     }
 
     const fullProposal = buildFullProposalText(latestProposalData);
-
     if (!fullProposal) {
         showProposalError("There is no proposal content to copy.");
         return;
@@ -288,10 +163,96 @@ async function copyFullProposal() {
     showProposalSuccess("Full proposal copied.");
 }
 
-proposalLoginBtn.addEventListener("click", loginProposalPage);
-proposalLogoutBtn.addEventListener("click", clearTokens);
+function openProposalPrintWindow() {
+    if (!latestProposalData) {
+        showProposalError("Generate a proposal first.");
+        return;
+    }
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+        showProposalError("Popup blocked. Allow popups to download or print the proposal.");
+        return;
+    }
+
+    printWindow.document.write(`
+<!doctype html>
+<html>
+<head>
+    <title>${proposalTitle.textContent || "Proposal"}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7f5;
+            color: #1a2e25;
+            padding: 30px;
+        }
+        .pdf-page {
+            background: #ffffff;
+            margin: 0 auto;
+            padding: 36px;
+            width: 760px;
+            min-height: 920px;
+            border: 1px solid #edf3ef;
+        }
+        .pdf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #e8f8f2;
+            padding-bottom: 18px;
+            margin-bottom: 24px;
+        }
+        .pdf-header img {
+            max-width: 150px;
+            max-height: 52px;
+            object-fit: contain;
+        }
+        .pdf-title-block {
+            text-align: right;
+        }
+        .pdf-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: #1a7a55;
+        }
+        .pdf-section {
+            margin: 20px 0;
+        }
+        .pdf-section h3 {
+            color: #1a7a55;
+            margin: 0 0 10px;
+            font-size: 16px;
+        }
+        .pdf-section p,
+        .pdf-section li {
+            color: #4a6355;
+            line-height: 1.65;
+            font-size: 14px;
+        }
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+            .pdf-page {
+                border: 0;
+                width: auto;
+                min-height: auto;
+            }
+        }
+    </style>
+</head>
+<body>${proposalPdf.outerHTML}</body>
+</html>
+`);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+}
+
 generateProposalBtn.addEventListener("click", generateProposal);
 clearProposalBtn.addEventListener("click", clearProposalPage);
 copyProposalBtn.addEventListener("click", copyFullProposal);
-
-updateProposalAuthStatus();
+downloadProposalBtn.addEventListener("click", openProposalPrintWindow);
+printProposalBtn.addEventListener("click", openProposalPrintWindow);
