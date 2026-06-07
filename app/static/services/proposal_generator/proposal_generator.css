@@ -1,0 +1,9 @@
+.proposal-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+}
+
+.result-grid {
+    grid-template-columns: 1fr;
+}

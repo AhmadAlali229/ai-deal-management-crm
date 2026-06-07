@@ -1,0 +1,104 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Proposal Generator | Deal IQ{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/proposal_generator/proposal_generator.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Proposal Generator</h1>
+    <p>Generate a structured proposal from client context and opportunity details.</p>
+</section>
+
+<section class="card auth-card">
+    <h3>Login</h3>
+
+    <div class="form-group">
+        <label for="proposalUsername">Username</label>
+        <input id="proposalUsername" type="text" placeholder="Enter username">
+    </div>
+
+    <div class="form-group">
+        <label for="proposalPassword">Password</label>
+        <input id="proposalPassword" type="password" placeholder="Enter password">
+    </div>
+
+    <div class="button-row">
+        <button id="proposalLoginBtn" class="secondary-button">Login</button>
+        <button id="proposalLogoutBtn" class="secondary-button">Logout</button>
+    </div>
+
+    <div id="proposalAuthStatus" class="helper-text"></div>
+</section>
+
+<section class="card">
+    <div class="form-group">
+        <label for="proposalUserRequest">User Request</label>
+        <textarea
+            id="proposalUserRequest"
+            placeholder="Example: Create a proposal for Namaa Education. The client is interested in HYRDD to improve candidate screening and shortlisting."
+        ></textarea>
+        <div class="helper-text">
+            Add client context, problem, solution idea, expected value, timeline, and next step.
+        </div>
+    </div>
+
+    <div class="button-row">
+        <button id="generateProposalBtn" class="primary-button">
+            Generate Proposal
+        </button>
+
+        <button id="clearProposalBtn" class="secondary-button">
+            Clear
+        </button>
+    </div>
+
+    <div id="proposalError" class="error-message" style="display: none;"></div>
+    <div id="proposalSuccess" class="success-message" style="display: none;"></div>
+</section>
+
+<section id="proposalResultArea" class="result-area" style="display: none;">
+    <div class="proposal-actions">
+        <button id="copyProposalBtn" class="secondary-button">Copy Full Proposal</button>
+    </div>
+
+    <div class="result-grid">
+        <div class="result-card">
+            <h3>Proposal Title</h3>
+            <p id="proposalTitle" class="empty-state">No title generated yet.</p>
+        </div>
+
+        <div class="result-card">
+            <h3>Client Summary</h3>
+            <p id="clientSummary" class="empty-state">No client summary generated yet.</p>
+        </div>
+
+        <div class="result-card">
+            <h3>Problem Statement</h3>
+            <p id="problemStatement" class="empty-state">No problem statement generated yet.</p>
+        </div>
+
+        <div class="result-card">
+            <h3>Proposed Solution</h3>
+            <p id="proposedSolution" class="empty-state">No proposed solution generated yet.</p>
+        </div>
+
+        <div class="result-card">
+            <h3>Expected Value</h3>
+            <p id="expectedValue" class="empty-state">No expected value generated yet.</p>
+        </div>
+
+        <div class="result-card">
+            <h3>Next Step</h3>
+            <p id="nextStep" class="empty-state">No next step generated yet.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/proposal_generator/proposal_generator.js' %}"></script>
+{% endblock %}
