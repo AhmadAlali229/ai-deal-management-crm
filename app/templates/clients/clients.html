@@ -1,0 +1,101 @@
+{% extends "base/base.html" %}
+
+{% block title %}Clients | Deal IQ{% endblock %}
+{% block page_title %}Clients{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h2>Clients</h2>
+        <p>Actual client records from the database with direct AI actions.</p>
+    </div>
+</section>
+
+<section class="card">
+    <form method="get" class="page-tools">
+        <input type="search" name="q" value="{{ search_query }}" placeholder="Search clients, industry, segment, location">
+        <select name="status">
+            <option value="">All statuses</option>
+            {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="industry">
+            <option value="">All industries</option>
+            {% for industry in industry_choices %}
+                <option value="{{ industry }}" {% if industry_filter == industry %}selected{% endif %}>{{ industry }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn primary" type="submit">Filter</button>
+        <a class="btn secondary" href="{% url 'clients' %}">Reset</a>
+    </form>
+
+    {% if clients %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Status</th>
+                    <th>Contact</th>
+                    <th>Location</th>
+                    <th>Health</th>
+                    <th>Deals</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                    {% with contact=client.contacts.first %}
+                    <tr>
+                        <td>
+                            <strong>{{ client.name }}</strong><br>
+                            <span class="helper-text">{{ client.industry|default:"No industry" }} / {{ client.segment|default:"No segment" }}</span>
+                        </td>
+                        <td><span class="pill {{ client.status }}">{{ client.get_status_display }}</span></td>
+                        <td>
+                            {% if contact %}
+                                <strong>{{ contact.name }}</strong><br>
+                                <span class="helper-text">{{ contact.email|default:contact.title|default:"No contact detail" }}</span>
+                            {% else %}
+                                <span class="empty-state">No contacts</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ client.city|default:"-" }}{% if client.country %}, {{ client.country }}{% endif %}</td>
+                        <td>
+                            {% if client.health %}
+                                <span class="pill low">{{ client.health.health_score }}</span>
+                            {% else %}
+                                <span class="empty-state">No score</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ client.deals.count }}</td>
+                        <td>
+                            <div class="action-grid">
+                                <a class="btn ai-button" href="{% url 'email-generator-page' %}?client_id={{ client.id }}">AI Email</a>
+                                <a class="btn secondary" href="{% url 'proposal-generator-page' %}?client_id={{ client.id }}">Proposal</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if is_paginated %}
+            <div class="pagination">
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <div class="button-row">
+                    {% if page_obj.has_previous %}
+                        <a class="btn secondary" href="?page={{ page_obj.previous_page_number }}&q={{ search_query|urlencode }}&status={{ status_filter|urlencode }}&industry={{ industry_filter|urlencode }}">Previous</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <a class="btn secondary" href="?page={{ page_obj.next_page_number }}&q={{ search_query|urlencode }}&status={{ status_filter|urlencode }}&industry={{ industry_filter|urlencode }}">Next</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    {% else %}
+        <p class="empty-state">No clients match the current filters.</p>
+    {% endif %}
+</section>
+{% endblock %}

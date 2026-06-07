@@ -1,0 +1,50 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login | Deal IQ</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'base/base.css' %}">
+</head>
+<body>
+    <main class="login-page">
+        <section class="login-card">
+            <div class="login-logo">
+                <img src="{% static 'base/kabi-logo.png' %}" alt="KABI logo" class="login-logo-img">
+            </div>
+
+            <h1>Welcome back</h1>
+            <p>Login with your Django user account to access the CRM dashboard and AI tools.</p>
+
+            {% if form.errors %}
+                <div class="error-message" style="display: block; margin-bottom: 16px;">
+                    Invalid username or password.
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="{{ form.username.id_for_label }}">Username</label>
+                    {{ form.username }}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.password.id_for_label }}">Password</label>
+                    {{ form.password }}
+                </div>
+
+                <input type="hidden" name="next" value="{{ next }}">
+                <button class="btn primary" type="submit" style="width: 100%; justify-content: center; padding: 13px 16px;">
+                    Login
+                </button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
