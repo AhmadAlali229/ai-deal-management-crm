@@ -15,6 +15,9 @@ from .models import (
     Proposal,
     AuditLog,
     UserPermission,
+    LeadCompany, 
+    LeadPerson, 
+    LeadSource
 )
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -397,3 +400,72 @@ class UserPermissionAdmin(admin.ModelAdmin):
     readonly_fields = (
         "granted_at",
     )
+
+@admin.register(LeadCompany)
+class LeadCompanyAdmin(admin.ModelAdmin):
+    list_display = (
+        "company_name",
+        "product_key",
+        "fit_score",
+        "confidence",
+        "industry",
+        "location",
+        "target_market",
+        "city",
+        "last_verified_at",
+    )
+    list_filter = (
+        "product_key",
+        "confidence",
+        "target_market",
+        "city",
+        "source_provider",
+    )
+    search_fields = (
+        "company_name",
+        "website",
+        "industry",
+        "location",
+    )
+    ordering = ("-fit_score", "-last_verified_at")
+
+
+@admin.register(LeadSource)
+class LeadSourceAdmin(admin.ModelAdmin):
+    list_display = (
+        "company",
+        "title",
+        "url",
+        "created_at",
+    )
+    search_fields = (
+        "company__company_name",
+        "title",
+        "url",
+        "snippet",
+    )
+    list_filter = (
+        "created_at",
+    )
+
+
+@admin.register(LeadPerson)
+class LeadPersonAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "title",
+        "company",
+        "confidence",
+        "linkedin_url",
+        "created_at",
+    )
+    search_fields = (
+        "name",
+        "title",
+        "company__company_name",
+        "linkedin_url",
+    )
+    list_filter = (
+        "confidence",
+        "created_at",
+    )    
