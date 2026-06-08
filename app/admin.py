@@ -411,7 +411,6 @@ class APIUsageLogAdmin(admin.ModelAdmin):
         "input_tokens",
         "output_tokens",
         "total_tokens",
-        "estimated_cost_usd",
         "created_at",
     )
 
@@ -443,7 +442,6 @@ class APIUsageLogAdmin(admin.ModelAdmin):
         "input_tokens",
         "output_tokens",
         "total_tokens",
-        "estimated_cost_usd",
         "error_message",
         "created_at",
     )

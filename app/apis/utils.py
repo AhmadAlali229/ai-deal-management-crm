@@ -1,22 +1,9 @@
 import json
 import os
-from decimal import Decimal
 
 from groq import Groq
 
 from app.models import APIUsageLog
-
-
-MODEL_PRICING_USD_PER_1M_TOKENS = {
-    "openai/gpt-oss-120b": {
-        "input": Decimal("0.15"),
-        "output": Decimal("0.60"),
-    },
-    "openai/gpt-oss-20b": {
-        "input": Decimal("0.075"),
-        "output": Decimal("0.30"),
-    },
-}
 
 
 def get_request_user(request):
@@ -38,18 +25,6 @@ def get_token_usage(response):
     return input_tokens, output_tokens, total_tokens
 
 
-def estimate_cost_usd(model_name, input_tokens, output_tokens):
-    pricing = MODEL_PRICING_USD_PER_1M_TOKENS.get(model_name)
-
-    if not pricing:
-        return Decimal("0")
-
-    input_cost = Decimal(input_tokens) / Decimal("1000000") * pricing["input"]
-    output_cost = Decimal(output_tokens) / Decimal("1000000") * pricing["output"]
-
-    return input_cost + output_cost
-
-
 def create_api_usage_log(
     *,
     request=None,
@@ -60,7 +35,6 @@ def create_api_usage_log(
     input_tokens=0,
     output_tokens=0,
     total_tokens=0,
-    estimated_cost_usd=Decimal("0"),
     error_message=None,
 ):
     APIUsageLog.objects.create(
@@ -74,7 +48,6 @@ def create_api_usage_log(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         total_tokens=total_tokens,
-        estimated_cost_usd=estimated_cost_usd,
         error_message=str(error_message)[:2000] if error_message else None,
     )
 
@@ -94,7 +67,6 @@ def call_groq_json_model(
     input_tokens = 0
     output_tokens = 0
     total_tokens = 0
-    estimated_cost_usd = Decimal("0")
 
     try:
         response = groq_client.chat.completions.create(
@@ -113,11 +85,6 @@ def call_groq_json_model(
         )
 
         input_tokens, output_tokens, total_tokens = get_token_usage(response)
-        estimated_cost_usd = estimate_cost_usd(
-            model_name=model_name,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-        )
 
         response_data = json.loads(response.choices[0].message.content)
 
@@ -131,7 +98,6 @@ def call_groq_json_model(
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
                 total_tokens=total_tokens,
-                estimated_cost_usd=estimated_cost_usd,
             )
 
         return response_data
@@ -147,7 +113,6 @@ def call_groq_json_model(
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
                 total_tokens=total_tokens,
-                estimated_cost_usd=estimated_cost_usd,
                 error_message=error,
             )
 
