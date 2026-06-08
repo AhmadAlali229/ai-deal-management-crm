@@ -1,0 +1,14 @@
+.email-content-card {
+    min-height: 220px;
+}
+
+.result-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.result-card-header h3 {
+    margin: 0;
+}

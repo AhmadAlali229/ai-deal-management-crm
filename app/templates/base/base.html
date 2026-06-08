@@ -1,0 +1,57 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Deal IQ{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'base/base.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a href="{% url 'home' %}" class="brand">
+                <img src="{% static 'base/kabi-logo.png' %}" alt="KABI logo" class="brand-logo">
+            </a>
+
+            <nav class="side-nav">
+                <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
+                <a href="{% url 'clients' %}" class="{% if request.resolver_match.url_name == 'clients' %}active{% endif %}">Clients</a>
+                <a href="{% url 'email-generator-page' %}" class="{% if request.resolver_match.url_name == 'email-generator-page' %}active{% endif %}">AI Email</a>
+                <a href="{% url 'proposal-generator-page' %}" class="{% if request.resolver_match.url_name == 'proposal-generator-page' %}active{% endif %}">Proposal</a>
+                <a href="/admin/">Admin</a>
+            </nav>
+        </aside>
+
+        <main class="main-panel">
+            <header class="topbar">
+                <div>
+                    <span class="eyebrow">Deal IQ</span>
+                    <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                </div>
+
+                <div class="profile-chip">
+                    <span class="avatar">{{ request.user.username|first|upper }}</span>
+                    <span>{{ request.user.username }}</span>
+                    <form action="{% url 'logout' %}" method="post">
+                        {% csrf_token %}
+                        <button class="btn secondary" type="submit">Logout</button>
+                    </form>
+                </div>
+            </header>
+
+            <section class="content">
+                {% block content %}{% endblock %}
+            </section>
+        </main>
+    </div>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
