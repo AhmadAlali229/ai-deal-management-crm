@@ -29,6 +29,20 @@ EMPTY_LEAD_DISCOVERY_RESPONSE = {
     "search_queries_used": [],
     "warnings": [],
 }
+EMPTY_SEARCH_QUERIES_RESPONSE = {
+    "queries": [],
+}
+
+EMPTY_SCORE_COMPANIES_RESPONSE = {
+    "companies": [],
+    "warnings": [
+        "Lead scoring failed. No companies were generated."
+    ],
+}
+
+EMPTY_EXTRACT_PEOPLE_RESPONSE = {
+    "people": [],
+}
 
 PRODUCT_PROFILES = {
     "hyrdd": {

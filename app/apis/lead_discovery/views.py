@@ -3,6 +3,7 @@ from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 
 from app.models import LeadCompany
+from utils.logging import log_exception
 
 from .constants import EMPTY_LEAD_DISCOVERY_RESPONSE, PRODUCT_PROFILES
 from .serializers import (
@@ -12,7 +13,7 @@ from .serializers import (
 )
 from .services import refresh_lead_discovery
 from .throttles import LeadDiscoveryRateThrottle
-import traceback
+
 
 @api_view(["GET"])
 def lead_discovery_list_api(request):
@@ -26,26 +27,44 @@ def lead_discovery_list_api(request):
     city = serializer.validated_data.get("city")
     limit = serializer.validated_data.get("limit")
 
-    queryset = LeadCompany.objects.prefetch_related(
-        "sources",
-        "people",
-    ).filter(
-        target_market=target_market,
-    )
+    try:
+        queryset = LeadCompany.objects.prefetch_related(
+            "sources",
+            "people",
+        ).filter(
+            target_market=target_market,
+        )
 
-    if product_key:
-        queryset = queryset.filter(product_key=product_key)
+        if product_key:
+            queryset = queryset.filter(product_key=product_key)
 
-    if city:
-        queryset = queryset.filter(city=city)
+        if city:
+            queryset = queryset.filter(city=city)
 
-    queryset = queryset.order_by("-fit_score", "-last_verified_at")[:limit]
+        queryset = queryset.order_by("-fit_score", "-last_verified_at")[:limit]
+        companies = LeadCompanySerializer(queryset, many=True).data
+
+    except Exception as error:
+        log_exception("Lead discovery list failed", error)
+
+        return Response(
+            {
+                **EMPTY_LEAD_DISCOVERY_RESPONSE,
+                "product_key": product_key,
+                "product_name": PRODUCT_PROFILES.get(product_key, {}).get("name") if product_key else None,
+                "target_market": target_market,
+                "warnings": [
+                    "Could not load saved lead discovery results."
+                ],
+            },
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
     response_data = {
         "product_key": product_key,
         "product_name": PRODUCT_PROFILES.get(product_key, {}).get("name") if product_key else None,
         "target_market": target_market,
-        "companies": LeadCompanySerializer(queryset, many=True).data,
+        "companies": companies,
         "warnings": [],
     }
 
@@ -80,9 +99,12 @@ def lead_discovery_refresh_api(request):
             max_results=max_results,
             include_people=include_people,
         )
+
+        saved_companies = refresh_result.get("saved_companies", [])
+        companies = LeadCompanySerializer(saved_companies, many=True).data
+
     except Exception as error:
-        print(f"Lead discovery refresh failed: {error}")
-        traceback.print_exc()
+        log_exception("Lead discovery refresh failed", error)
 
         return Response(
             {
@@ -97,13 +119,11 @@ def lead_discovery_refresh_api(request):
             status=status.HTTP_502_BAD_GATEWAY,
         )
 
-    saved_companies = refresh_result.get("saved_companies", [])
-
     response_data = {
         "product_key": product_key,
         "product_name": PRODUCT_PROFILES.get(product_key, {}).get("name"),
         "target_market": target_market,
-        "companies": LeadCompanySerializer(saved_companies, many=True).data,
+        "companies": companies,
         "search_queries_used": refresh_result.get("search_queries_used", []),
         "warnings": refresh_result.get("warnings", []),
     }

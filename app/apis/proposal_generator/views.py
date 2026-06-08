@@ -2,7 +2,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from app.apis.utils import call_groq_json_model
+from utils.groq_client import call_groq_json_model
 
 from .constants import (
     EMPTY_PROPOSAL_GENERATOR_RESPONSE,
