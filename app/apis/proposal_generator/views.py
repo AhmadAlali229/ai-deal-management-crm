@@ -3,6 +3,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from utils.groq_client import call_groq_json_model
+from utils.logging import log_exception
 
 from .constants import (
     EMPTY_PROPOSAL_GENERATOR_RESPONSE,
@@ -37,7 +38,7 @@ User request:
         )
 
     except Exception as error:
-        print(f"Proposal generator primary model failed: {error}")
+        log_exception("Proposal generator primary model failed", error)
 
         try:
             llm_response = call_groq_json_model(
@@ -48,7 +49,7 @@ User request:
             )
 
         except Exception as error:
-            print(f"Proposal generator backup model failed: {error}")
+            log_exception("Proposal generator backup model failed", error)
 
             return Response(
                 EMPTY_PROPOSAL_GENERATOR_RESPONSE,
