@@ -1,0 +1,130 @@
+{% extends "base/base.html" %}
+
+{% block title %}Home | Deal IQ{% endblock %}
+{% block page_title %}Home{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h2>CRM Dashboard</h2>
+        <p>Live counts from the current database. Empty databases show zero states.</p>
+    </div>
+    <a href="{% url 'clients' %}" class="btn primary">View Clients</a>
+</section>
+
+<section class="grid4">
+    <div class="metric">
+        <strong>{{ total_clients }}</strong>
+        <b>Total clients</b>
+        <small>All CRM accounts</small>
+    </div>
+    <div class="metric">
+        <strong>{{ active_clients }}</strong>
+        <b>Active clients</b>
+        <small>Currently active</small>
+    </div>
+    <div class="metric">
+        <strong>{{ upsell_ready_clients }}</strong>
+        <b>Upsell ready</b>
+        <small>Expansion candidates</small>
+    </div>
+    <div class="metric">
+        <strong>{{ retention_risk_clients }}</strong>
+        <b>Retention risk</b>
+        <small>Needs attention</small>
+    </div>
+</section>
+
+<section class="grid4">
+    <div class="metric">
+        <strong>{{ open_deals_count }}</strong>
+        <b>Open deals</b>
+        <small>Excludes closed won/lost</small>
+    </div>
+    <div class="metric">
+        <strong>{{ pipeline_value|floatformat:0 }}</strong>
+        <b>Pipeline value</b>
+        <small>Sum of open deal value</small>
+    </div>
+    <div class="metric">
+        <strong>{{ open_alerts }}</strong>
+        <b>Open alerts</b>
+        <small>Open or in progress</small>
+    </div>
+    <div class="metric">
+        <strong>{{ scheduled_meetings }}</strong>
+        <b>Scheduled meetings</b>
+        <small>Upcoming meeting records</small>
+    </div>
+</section>
+
+<section class="grid2">
+    <div class="card">
+        <h3 class="section-title">Recent Clients</h3>
+        {% if recent_clients %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Status</th>
+                        <th>Industry</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for client in recent_clients %}
+                        <tr>
+                            <td><a href="{% url 'clients' %}?q={{ client.name|urlencode }}"><strong>{{ client.name }}</strong></a></td>
+                            <td><span class="pill {{ client.status }}">{{ client.get_status_display }}</span></td>
+                            <td>{{ client.industry|default:"-" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty-state">No clients have been added yet.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h3 class="section-title">Latest Deals</h3>
+        {% if latest_deals %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Deal</th>
+                        <th>Stage</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for deal in latest_deals %}
+                        <tr>
+                            <td>
+                                <strong>{{ deal.name }}</strong><br>
+                                <span class="helper-text">{{ deal.client.name }} / {{ deal.product.name }}</span>
+                            </td>
+                            <td><span class="pill blue">{{ deal.get_stage_display }}</span></td>
+                            <td>{{ deal.value|default:"-" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty-state">No deals have been added yet.</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="grid2">
+    <div class="metric">
+        <strong>{{ ready_email_drafts }}</strong>
+        <b>Ready email drafts</b>
+        <small>EmailDraft records marked ready</small>
+    </div>
+    <div class="metric">
+        <strong>{{ ready_proposals }}</strong>
+        <b>Ready proposals</b>
+        <small>Proposal records marked ready</small>
+    </div>
+</section>
+{% endblock %}

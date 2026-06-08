@@ -1,0 +1,70 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}AI Email | Deal IQ{% endblock %}
+{% block page_title %}AI Email{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/email_generator/email_generator.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h2>Email Generator</h2>
+        <p>Generate a structured sales email from client context or a custom request.</p>
+    </div>
+    <a href="{% url 'clients' %}" class="btn secondary">Back to Clients</a>
+</section>
+
+{% if selected_client %}
+    <div class="context-note">
+        Using context from <strong>{{ selected_client.name }}</strong>. Edit the request before generating if needed.
+    </div>
+{% endif %}
+
+<section class="card">
+    <div class="form-group">
+        <label for="emailUserRequest">User Request</label>
+        <textarea
+            id="emailUserRequest"
+            placeholder="Example: Write a follow-up email to Sarah at sarah@example.com about the HYRDD pilot. Mention timeline and success criteria."
+        >{{ prefill_request }}</textarea>
+        <div class="helper-text">Include the client, contact, deal, tone, objective, and next step.</div>
+    </div>
+
+    <div class="button-row">
+        <button id="generateEmailBtn" class="btn primary" type="button">Generate Email</button>
+        <button id="clearEmailBtn" class="btn secondary" type="button">Clear</button>
+    </div>
+
+    <div id="emailError" class="error-message" style="display: none;"></div>
+    <div id="emailSuccess" class="success-message" style="display: none;"></div>
+</section>
+
+<section id="emailResultArea" class="result-area" style="display: none;">
+    <div class="result-grid">
+        <div class="result-card">
+            <h3>Subject</h3>
+            <p id="emailSubject" class="empty-state">No subject generated yet.</p>
+        </div>
+
+        <div class="result-card">
+            <h3>Contact Email</h3>
+            <p id="emailContact" class="empty-state">No contact email found.</p>
+        </div>
+
+        <div class="result-card email-content-card">
+            <div class="result-card-header">
+                <h3>Email Content</h3>
+                <button id="copyEmailBtn" class="btn secondary" type="button">Copy</button>
+            </div>
+            <p id="emailContent" class="empty-state">No email content generated yet.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/email_generator/email_generator.js' %}"></script>
+{% endblock %}
