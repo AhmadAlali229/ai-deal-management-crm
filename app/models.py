@@ -661,3 +661,101 @@ class UserPermission(models.Model):
     def __str__(self):
         status = "Enabled" if self.is_enabled else "Disabled"
         return f"{self.user.username} - {self.permission} - {status}"
+    
+
+
+class LeadCompany(models.Model):
+    PRODUCT_CHOICES = [
+        ("hyrdd", "Hyrdd"),
+        ("inviews", "inviews"),
+        ("jobbit", "jobbit"),
+    ]
+
+    CONFIDENCE_CHOICES = [
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+    ]
+
+    product_key = models.CharField(max_length=50, choices=PRODUCT_CHOICES)
+    company_name = models.CharField(max_length=255)
+    website = models.URLField(blank=True, null=True)
+    industry = models.CharField(max_length=255, blank=True, null=True)
+    location = models.CharField(max_length=255, blank=True, null=True)
+
+    fit_score = models.PositiveSmallIntegerField(default=0)
+    confidence = models.CharField(
+        max_length=20,
+        choices=CONFIDENCE_CHOICES,
+        default="low",
+    )
+
+    why_it_fits = models.TextField(blank=True, null=True)
+    suggested_pitch = models.TextField(blank=True, null=True)
+    matched_signals = models.JSONField(default=list, blank=True)
+
+    source_provider = models.CharField(max_length=50, default="tavily")
+    target_market = models.CharField(max_length=100, default="Saudi Arabia")
+    city = models.CharField(max_length=100, blank=True, null=True)
+
+    last_discovered_at = models.DateTimeField(auto_now_add=True)
+    last_verified_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("product_key", "company_name", "website")
+        ordering = ["-fit_score", "-last_verified_at"]
+
+    def __str__(self):
+        return f"{self.company_name} - {self.product_key}"
+
+
+class LeadSource(models.Model):
+    company = models.ForeignKey(
+        LeadCompany,
+        related_name="sources",
+        on_delete=models.CASCADE,
+    )
+    title = models.CharField(max_length=500, blank=True, null=True)
+    url = models.URLField()
+    snippet = models.TextField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("company", "url")
+
+    def __str__(self):
+        return self.url
+
+
+class LeadPerson(models.Model):
+    CONFIDENCE_CHOICES = [
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+    ]
+
+    company = models.ForeignKey(
+        LeadCompany,
+        related_name="people",
+        on_delete=models.CASCADE,
+    )
+
+    name = models.CharField(max_length=255, blank=True, null=True)
+    title = models.CharField(max_length=255, blank=True, null=True)
+    linkedin_url = models.URLField(blank=True, null=True)
+
+    confidence = models.CharField(
+        max_length=20,
+        choices=CONFIDENCE_CHOICES,
+        default="low",
+    )
+
+    source = models.URLField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("company", "name", "linkedin_url")
+
+    def __str__(self):
+        return f"{self.name} - {self.company.company_name}"
