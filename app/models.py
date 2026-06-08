@@ -611,6 +611,47 @@ class AuditLog(models.Model):
         username = self.user.username if self.user else "System"
         return f"{username} - {self.action} - {self.module}"
 
+
+class APIUsageLog(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="api_usage_logs",
+    )
+
+    feature = models.CharField(max_length=100, db_index=True)
+    model_name = models.CharField(max_length=150, blank=True, null=True, db_index=True)
+
+    request_path = models.CharField(max_length=255, blank=True, null=True)
+    request_method = models.CharField(max_length=20, blank=True, null=True)
+
+    status_code = models.PositiveIntegerField(blank=True, null=True, db_index=True)
+    success = models.BooleanField(default=False, db_index=True)
+
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    total_tokens = models.PositiveIntegerField(default=0)
+
+    estimated_cost_usd = models.DecimalField(
+        max_digits=12,
+        decimal_places=6,
+        default=0,
+    )
+
+    error_message = models.TextField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        username = self.user.username if self.user else "Anonymous"
+        return f"{username} - {self.feature} - {self.model_name or 'No model'}"
+
+
 class UserPermission(models.Model):
     PERMISSION_CHOICES = [
         ("view_clients", "View Clients"),

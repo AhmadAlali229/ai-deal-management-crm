@@ -2,7 +2,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from app.apis.utils import call_groq_json_model
+from app.apis.utils import call_groq_json_model, create_api_usage_log
 
 from .constants import (
     EMAIL_GENERATOR_BACKUP_MODEL,
@@ -18,6 +18,14 @@ def email_generator_api(request):
     user_request = request.data.get("user_request", "")
 
     if not user_request.strip():
+        create_api_usage_log(
+            request=request,
+            feature="email_generator",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            success=False,
+            error_message="Empty user_request",
+        )
+
         return Response(
             EMPTY_EMAIL_GENERATOR_RESPONSE,
             status=status.HTTP_400_BAD_REQUEST,
@@ -34,6 +42,8 @@ User request:
             system_prompt=EMAIL_GENERATOR_PROMPT_TASK,
             user_input=user_input,
             groq_params=GROQ_COMPLETION_PARAMS,
+            request=request,
+            feature="email_generator",
         )
 
     except Exception as error:
@@ -45,6 +55,8 @@ User request:
                 system_prompt=EMAIL_GENERATOR_PROMPT_TASK,
                 user_input=user_input,
                 groq_params=GROQ_COMPLETION_PARAMS,
+                request=request,
+                feature="email_generator",
             )
 
         except Exception as error:

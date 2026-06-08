@@ -14,6 +14,7 @@ from .models import (
     MeetingAINote,
     Proposal,
     AuditLog,
+    APIUsageLog,
     UserPermission,
 )
 @admin.register(UserProfile)
@@ -396,4 +397,53 @@ class UserPermissionAdmin(admin.ModelAdmin):
 
     readonly_fields = (
         "granted_at",
+    )
+
+
+@admin.register(APIUsageLog)
+class APIUsageLogAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "feature",
+        "model_name",
+        "success",
+        "status_code",
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "estimated_cost_usd",
+        "created_at",
+    )
+
+    search_fields = (
+        "user__username",
+        "user__email",
+        "feature",
+        "model_name",
+        "error_message",
+        "request_path",
+    )
+
+    list_filter = (
+        "feature",
+        "model_name",
+        "success",
+        "status_code",
+        "created_at",
+    )
+
+    readonly_fields = (
+        "user",
+        "feature",
+        "model_name",
+        "request_path",
+        "request_method",
+        "status_code",
+        "success",
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "estimated_cost_usd",
+        "error_message",
+        "created_at",
     )
