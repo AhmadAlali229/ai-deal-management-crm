@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from drf_spectacular.utils import OpenApiTypes, extend_schema_field
 
 from app.models import LeadCompany, LeadCompanyContactStatus, LeadPerson, LeadSource
 
@@ -78,10 +79,12 @@ class LeadCompanySerializer(serializers.ModelSerializer):
             company=obj,
         ).first()
 
+    @extend_schema_field(OpenApiTypes.BOOL)
     def get_is_contacted(self, obj):
         contact_status = self.get_contact_status(obj)
         return bool(contact_status and contact_status.is_contacted)
 
+    @extend_schema_field(OpenApiTypes.DATETIME)
     def get_contacted_at(self, obj):
         contact_status = self.get_contact_status(obj)
 

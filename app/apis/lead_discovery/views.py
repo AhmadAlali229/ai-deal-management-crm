@@ -1,8 +1,10 @@
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import status
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
+from rest_framework import serializers as drf_serializers
 
 from app.models import LeadCompany, LeadCompanyContactStatus
 from utils.slack import notify_exception
@@ -47,6 +49,11 @@ def get_matching_companies(product_key, target_market, city=None):
     return queryset
 
 
+@extend_schema(
+    tags=["Lead Discovery"],
+    parameters=[LeadDiscoveryListQuerySerializer],
+    responses=LeadCompanySerializer(many=True),
+)
 @api_view(["GET"])
 def lead_discovery_list_api(request):
     serializer = LeadDiscoveryListQuerySerializer(data=request.query_params)
@@ -101,6 +108,11 @@ def lead_discovery_list_api(request):
     )
 
 
+@extend_schema(
+    tags=["Lead Discovery"],
+    request=LeadDiscoveryRefreshSerializer,
+    responses=LeadCompanySerializer(many=True),
+)
 @api_view(["POST"])
 def lead_discovery_find_api(request):
     serializer = LeadDiscoveryRefreshSerializer(data=request.data)
@@ -184,6 +196,11 @@ def lead_discovery_find_api(request):
     )
 
 
+@extend_schema(
+    tags=["Lead Discovery"],
+    parameters=[PreviousLeadDiscoveryQuerySerializer],
+    responses=LeadCompanySerializer(many=True),
+)
 @api_view(["GET"])
 def lead_discovery_previous_api(request):
     serializer = PreviousLeadDiscoveryQuerySerializer(data=request.query_params)
@@ -225,6 +242,11 @@ def lead_discovery_previous_api(request):
     )
 
 
+@extend_schema(
+    tags=["Lead Discovery"],
+    request=LeadContactStatusSerializer,
+    responses=LeadCompanySerializer,
+)
 @api_view(["POST"])
 def lead_discovery_contacted_api(request, company_id):
     serializer = LeadContactStatusSerializer(data=request.data)
@@ -251,6 +273,23 @@ def lead_discovery_contacted_api(request, company_id):
     )
 
 
+@extend_schema(
+    tags=["Lead Discovery"],
+    request=None,
+    responses=inline_serializer(
+        name="LeadDiscoveryDealSuggestionResponse",
+        fields={
+            "recommended_angle": drf_serializers.CharField(allow_null=True),
+            "suggested_product": drf_serializers.CharField(allow_null=True),
+            "tone": drf_serializers.CharField(allow_null=True),
+            "opening_line": drf_serializers.CharField(allow_null=True),
+            "warnings": drf_serializers.ListField(
+                child=drf_serializers.CharField(),
+                required=False,
+            ),
+        },
+    ),
+)
 @api_view(["POST"])
 def lead_discovery_deal_suggestion_api(request, company_id):
     company = get_object_or_404(LeadCompany, pk=company_id)
@@ -273,6 +312,11 @@ def lead_discovery_deal_suggestion_api(request, company_id):
     return Response(suggestion, status=status.HTTP_200_OK)
 
 
+@extend_schema(
+    tags=["Lead Discovery"],
+    request=LeadDiscoveryRefreshSerializer,
+    responses=LeadCompanySerializer(many=True),
+)
 @api_view(["POST"])
 @throttle_classes([LeadDiscoveryRateThrottle])
 def lead_discovery_refresh_api(request):

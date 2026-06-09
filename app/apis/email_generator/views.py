@@ -1,6 +1,7 @@
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiExample, extend_schema
 
 from utils.groq_client import call_groq_json_model
 from utils.slack import notify_exception
@@ -12,8 +13,39 @@ from .constants import (
     EMPTY_EMAIL_GENERATOR_RESPONSE,
     GROQ_COMPLETION_PARAMS,
 )
+from .serializers import (
+    EmailGeneratorRequestSerializer,
+    EmailGeneratorResponseSerializer,
+)
 
 
+@extend_schema(
+    tags=["Email Generator"],
+    request=EmailGeneratorRequestSerializer,
+    responses={
+        200: EmailGeneratorResponseSerializer,
+        400: EmailGeneratorResponseSerializer,
+        502: EmailGeneratorResponseSerializer,
+    },
+    examples=[
+        OpenApiExample(
+            "Email generator request",
+            value={
+                "user_request": "Write a follow-up email to Sarah at sarah@example.com about the HYRDD pilot.",
+            },
+            request_only=True,
+        ),
+        OpenApiExample(
+            "Email generator response",
+            value={
+                "subject": "Follow-up on HYRDD pilot timeline",
+                "email_content": "Hi Sarah, ...",
+                "contact_email": "sarah@example.com",
+            },
+            response_only=True,
+        ),
+    ],
+)
 @api_view(["POST"])
 def email_generator_api(request):
     user_request = request.data.get("user_request", "")

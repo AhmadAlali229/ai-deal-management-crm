@@ -1,6 +1,7 @@
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiExample, extend_schema
 
 from utils.groq_client import call_groq_json_model
 from utils.slack import notify_exception
@@ -12,8 +13,42 @@ from .constants import (
     PROPOSAL_GENERATOR_PRIMARY_MODEL,
     PROPOSAL_GENERATOR_PROMPT_TASK,
 )
+from .serializers import (
+    ProposalGeneratorRequestSerializer,
+    ProposalGeneratorResponseSerializer,
+)
 
 
+@extend_schema(
+    tags=["Proposal Generator"],
+    request=ProposalGeneratorRequestSerializer,
+    responses={
+        200: ProposalGeneratorResponseSerializer,
+        400: ProposalGeneratorResponseSerializer,
+        502: ProposalGeneratorResponseSerializer,
+    },
+    examples=[
+        OpenApiExample(
+            "Proposal generator request",
+            value={
+                "user_request": "Create a proposal for Namaa Education interested in HYRDD.",
+            },
+            request_only=True,
+        ),
+        OpenApiExample(
+            "Proposal generator response",
+            value={
+                "proposal_title": "HYRDD Pilot Proposal for Namaa Education",
+                "client_summary": "Namaa Education is evaluating HYRDD...",
+                "problem_statement": "The client needs faster candidate screening...",
+                "proposed_solution": "Run a structured HYRDD pilot...",
+                "expected_value": "Clearer shortlist quality and faster hiring workflows.",
+                "next_step": "Confirm pilot scope and success criteria.",
+            },
+            response_only=True,
+        ),
+    ],
+)
 @api_view(["POST"])
 def proposal_generator_api(request):
     user_request = request.data.get("user_request", "")
