@@ -3,7 +3,7 @@ import os
 
 from groq import Groq
 
-from .logging import log_exception
+from .slack import notify_exception
 
 
 def call_groq_json_model(model_name, system_prompt, user_input, groq_params):
@@ -49,7 +49,7 @@ def call_groq_json_model_with_fallback(
             groq_params=groq_params,
         )
     except Exception as primary_error:
-        log_exception(f"{log_prefix} primary model failed", primary_error)
+        notify_exception(f"{log_prefix} primary model failed", primary_error)
 
         try:
             return call_groq_json_model(
@@ -59,5 +59,5 @@ def call_groq_json_model_with_fallback(
                 groq_params=groq_params,
             )
         except Exception as backup_error:
-            log_exception(f"{log_prefix} backup model failed", backup_error)
+            notify_exception(f"{log_prefix} backup model failed", backup_error)
             return default_response

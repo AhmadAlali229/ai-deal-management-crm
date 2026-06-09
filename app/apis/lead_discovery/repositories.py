@@ -24,10 +24,10 @@ def save_company_leads(product_key, target_market, city, companies, search_resul
         website = company_data.get("website")
 
         company, _ = LeadCompany.objects.update_or_create(
-            product_key=product_key,
             company_name=company_name,
             website=website,
             defaults={
+                "product_key": product_key,
                 "industry": company_data.get("industry"),
                 "location": company_data.get("location"),
                 "fit_score": company_data.get("fit_score") or 0,
@@ -73,6 +73,8 @@ def save_people_for_company(company, people):
             linkedin_url=linkedin_url,
             defaults={
                 "title": person_data.get("title"),
+                "email": person_data.get("email"),
+                "phone": person_data.get("phone"),
                 "confidence": person_data.get("confidence") or "low",
                 "source": person_data.get("source"),
             },

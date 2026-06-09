@@ -1,7 +1,10 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q, Sum
+from django.urls import reverse_lazy
+from django.views.generic.edit import FormView
 from django.views.generic import ListView, TemplateView
 
+from .forms import DirectPasswordResetForm
 from .models import (
     Client,
     Deal,
@@ -10,6 +13,16 @@ from .models import (
     Meeting,
     Proposal,
 )
+
+
+class DirectPasswordResetView(FormView):
+    template_name = "auth/password_reset.html"
+    form_class = DirectPasswordResetForm
+    success_url = reverse_lazy("password_reset_complete")
+
+    def form_valid(self, form):
+        form.save()
+        return super().form_valid(form)
 
 
 class HomePageView(LoginRequiredMixin, TemplateView):
@@ -182,3 +195,7 @@ class EmailGeneratorPageView(ClientPromptContextMixin, LoginRequiredMixin, Templ
 class ProposalGeneratorPageView(ClientPromptContextMixin, LoginRequiredMixin, TemplateView):
     template_name = "services/proposal_generator/proposal_generator.html"
     prompt_kind = "proposal"
+
+
+class LeadDiscoveryPageView(LoginRequiredMixin, TemplateView):
+    template_name = "services/lead_discovery/lead_discovery.html"
