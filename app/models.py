@@ -737,11 +737,35 @@ class LeadCompany(models.Model):
     last_verified_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ("product_key", "company_name", "website")
+        unique_together = ("company_name", "website")
         ordering = ["-fit_score", "-last_verified_at"]
 
     def __str__(self):
         return f"{self.company_name} - {self.product_key}"
+
+
+class LeadCompanyContactStatus(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="lead_contact_statuses",
+    )
+    company = models.ForeignKey(
+        LeadCompany,
+        on_delete=models.CASCADE,
+        related_name="contact_statuses",
+    )
+    is_contacted = models.BooleanField(default=False)
+    contacted_at = models.DateTimeField(blank=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("user", "company")
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        status = "Contacted" if self.is_contacted else "Not Contacted"
+        return f"{self.user.username} - {self.company.company_name} - {status}"
 
 
 class LeadSource(models.Model):
@@ -778,6 +802,8 @@ class LeadPerson(models.Model):
 
     name = models.CharField(max_length=255, blank=True, null=True)
     title = models.CharField(max_length=255, blank=True, null=True)
+    email = models.EmailField(blank=True, null=True)
+    phone = models.CharField(max_length=50, blank=True, null=True)
     linkedin_url = models.URLField(blank=True, null=True)
 
     confidence = models.CharField(

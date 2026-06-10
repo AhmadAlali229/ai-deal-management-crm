@@ -18,7 +18,7 @@ VALID_PRODUCT_KEYS = ["hyrdd", "inviews", "jobbit"]
 
 DEFAULT_TARGET_MARKET = "Saudi Arabia"
 DEFAULT_MAX_RESULTS = 10
-MAX_ALLOWED_RESULTS = 20
+MAX_ALLOWED_RESULTS = 10
 PEOPLE_SEARCH_COMPANY_LIMIT = 3
 
 EMPTY_LEAD_DISCOVERY_RESPONSE = {
@@ -42,6 +42,13 @@ EMPTY_SCORE_COMPANIES_RESPONSE = {
 
 EMPTY_EXTRACT_PEOPLE_RESPONSE = {
     "people": [],
+}
+
+EMPTY_DEAL_SUGGESTION_RESPONSE = {
+    "recommended_angle": None,
+    "suggested_product": None,
+    "tone": None,
+    "opening_line": None,
 }
 
 PRODUCT_PROFILES = {
@@ -277,10 +284,31 @@ GUIDELINES:
       {
         "name": string or null,
         "title": string or null,
+        "email": string or null,
+        "phone": string or null,
         "linkedin_url": string or null,
         "confidence": "low" | "medium" | "high",
         "source": string or null
       }
     ]
+  }
+"""
+
+DEAL_SUGGESTION_PROMPT = """
+TASK:
+Generate a concise sales approach suggestion for a discovered lead.
+
+GUIDELINES:
+- Return only valid JSON.
+- Do not return markdown.
+- Do not wrap the JSON in code fences.
+- Do not invent facts outside the provided company and product context.
+- Keep each field short and practical.
+- The JSON object must contain exactly these keys:
+  {
+    "recommended_angle": string or null,
+    "suggested_product": string or null,
+    "tone": string or null,
+    "opening_line": string or null
   }
 """

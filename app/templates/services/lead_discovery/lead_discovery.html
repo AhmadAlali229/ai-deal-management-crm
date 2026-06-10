@@ -1,0 +1,165 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Lead Discovery | Deal IQ{% endblock %}
+{% block page_title %}Lead Discovery{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/lead_discovery/lead_discovery.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h2>Lead Discovery</h2>
+        <p>Find saved or newly discovered leads for KABI products.</p>
+    </div>
+</section>
+
+<section class="lead-tabs" aria-label="Lead discovery sections">
+    <button id="discoverTab" class="lead-tab active" type="button">Discover</button>
+    <button id="previousTab" class="lead-tab" type="button">Previous Leads</button>
+</section>
+
+<section id="discoverPanel">
+    <section class="card lead-controls">
+        <div class="lead-control-grid">
+            <div class="form-group">
+                <label for="productKey">Product</label>
+                <select id="productKey">
+                    <option value="hyrdd">Hyrdd</option>
+                    <option value="inviews">inviews</option>
+                    <option value="jobbit">jobbit</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="targetMarket">Target Market</label>
+                <input id="targetMarket" type="text" value="Saudi Arabia">
+            </div>
+
+            <div class="form-group">
+                <label for="city">City</label>
+                <input id="city" type="text" placeholder="Optional">
+            </div>
+
+            <div class="form-group">
+                <label for="leadLimit">Results</label>
+                <select id="leadLimit">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10" selected>10</option>
+                </select>
+            </div>
+
+            <button id="findLeadsBtn" class="btn primary lead-find-btn" type="button">Find Leads</button>
+        </div>
+
+        <div id="leadError" class="error-message" style="display: none;"></div>
+    </section>
+
+    <section class="lead-summary">
+        <div class="metric">
+            <small>Companies Found</small>
+            <strong id="companyCount">0</strong>
+        </div>
+        <div class="metric">
+            <small>Average Fit Score</small>
+            <strong id="averageFit">0%</strong>
+        </div>
+        <div class="metric">
+            <small>Contacted</small>
+            <strong id="contactedCount">0</strong>
+        </div>
+    </section>
+
+    <section id="leadResults" class="lead-results">
+        <div class="empty-leads">
+            <h3>No leads loaded</h3>
+            <p>Choose filters and click Find Leads.</p>
+        </div>
+    </section>
+</section>
+
+<section id="previousPanel" style="display: none;">
+    <section class="card lead-controls">
+        <div class="previous-filter-grid">
+            <div class="form-group">
+                <label for="previousProduct">Product</label>
+                <select id="previousProduct">
+                    <option value="">All products</option>
+                    <option value="hyrdd">Hyrdd</option>
+                    <option value="inviews">inviews</option>
+                    <option value="jobbit">jobbit</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="previousContacted">Contacted</label>
+                <select id="previousContacted">
+                    <option value="all">All</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="dateFrom">From</label>
+                <input id="dateFrom" type="date">
+            </div>
+
+            <div class="form-group">
+                <label for="dateTo">To</label>
+                <input id="dateTo" type="date">
+            </div>
+
+            <button id="loadPreviousBtn" class="btn secondary lead-find-btn" type="button">Apply Filters</button>
+        </div>
+    </section>
+
+    <section class="card previous-card">
+        <div class="table-wrap">
+            <table class="table previous-table">
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Product</th>
+                        <th>Fit Score</th>
+                        <th>Contacted</th>
+                        <th>Date Discovered</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="previousLeadRows">
+                    <tr>
+                        <td colspan="6">No previous leads loaded.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+
+<div id="dealSuggestionModal" class="suggestion-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="dealSuggestionTitle">
+    <div class="suggestion-panel">
+        <div class="suggestion-header">
+            <h3 id="dealSuggestionTitle">Deal Suggestion</h3>
+            <button id="closeSuggestionBtn" class="btn secondary" type="button">Close</button>
+        </div>
+        <div id="suggestionContent" class="suggestion-content">
+            Loading...
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/lead_discovery/lead_discovery.js' %}"></script>
+{% endblock %}

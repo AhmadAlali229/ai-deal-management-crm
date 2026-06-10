@@ -16,8 +16,9 @@ from .models import (
     AuditLog,
     APIUsageLog,
     UserPermission,
-    LeadCompany,
-    LeadPerson,
+    LeadCompany, 
+    LeadCompanyContactStatus,
+    LeadPerson, 
     LeadSource
 )
 @admin.register(UserProfile)
@@ -517,4 +518,24 @@ class LeadPersonAdmin(admin.ModelAdmin):
     list_filter = (
         "confidence",
         "created_at",
+    )    
+
+
+@admin.register(LeadCompanyContactStatus)
+class LeadCompanyContactStatusAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "company",
+        "is_contacted",
+        "contacted_at",
+        "updated_at",
+    )
+    search_fields = (
+        "user__username",
+        "company__company_name",
+    )
+    list_filter = (
+        "is_contacted",
+        "contacted_at",
+        "updated_at",
     )

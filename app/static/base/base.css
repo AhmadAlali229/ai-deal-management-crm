@@ -107,6 +107,22 @@ a {
     line-height: 1.5;
 }
 
+.auth-help {
+    margin-top: 18px;
+    text-align: center;
+    color: var(--green-dark);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.auth-help a {
+    text-decoration: none;
+}
+
+.auth-help a:hover {
+    text-decoration: underline;
+}
+
 .app-shell {
     min-height: 100vh;
     display: flex;

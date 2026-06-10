@@ -4,8 +4,10 @@ from utils.groq_client import call_groq_json_model_with_fallback
 
 from .constants import (
     EMPTY_EXTRACT_PEOPLE_RESPONSE,
+    EMPTY_DEAL_SUGGESTION_RESPONSE,
     EMPTY_SCORE_COMPANIES_RESPONSE,
     EMPTY_SEARCH_QUERIES_RESPONSE,
+    DEAL_SUGGESTION_PROMPT,
     EXTRACT_PEOPLE_PROMPT,
     GENERATE_SEARCH_QUERIES_PROMPT,
     GROQ_COMPLETION_PARAMS,
@@ -131,3 +133,29 @@ def extract_people(company_name, target_market, search_results):
     )
 
     return response.get("people", [])
+
+
+def generate_deal_suggestion(company):
+    product_profile = PRODUCT_PROFILES.get(company.product_key, {})
+
+    user_input = json.dumps(
+        {
+            "company_name": company.company_name,
+            "industry": company.industry,
+            "fit_score": company.fit_score,
+            "confidence": company.confidence,
+            "why_it_fits": company.why_it_fits,
+            "suggested_pitch": company.suggested_pitch,
+            "matched_signals": company.matched_signals,
+            "product_key": company.product_key,
+            "product_profile": product_profile,
+        },
+        ensure_ascii=False,
+    )
+
+    return call_lead_discovery_model(
+        system_prompt=DEAL_SUGGESTION_PROMPT,
+        user_input=user_input,
+        default_response=EMPTY_DEAL_SUGGESTION_RESPONSE,
+        log_prefix="Lead discovery deal suggestion",
+    )

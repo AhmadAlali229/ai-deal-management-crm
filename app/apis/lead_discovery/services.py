@@ -1,4 +1,4 @@
-from utils.logging import log_exception
+from utils.slack import notify_exception
 
 from .constants import PEOPLE_SEARCH_COMPANY_LIMIT, PRODUCT_PROFILES
 from .llm import (
@@ -22,7 +22,7 @@ def run_company_searches(queries):
             all_results.extend(normalized_results)
             queries_used.append(query)
         except Exception as error:
-            log_exception(
+            notify_exception(
                 f"Tavily company search failed for query '{query}'",
                 error,
             )
@@ -68,7 +68,7 @@ def search_people_for_company(product_key, company, target_market):
         tavily_response = search_tavily(query)
         search_results = normalize_tavily_results(tavily_response)
     except Exception as error:
-        log_exception(
+        notify_exception(
             f"Tavily people search failed for company '{company.company_name}'",
             error,
         )

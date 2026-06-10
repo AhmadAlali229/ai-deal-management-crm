@@ -59,6 +59,20 @@ function setTextOrEmpty(element, value, emptyMessage) {
     }
 }
 
+function formatWesternDate(value) {
+    const date = value instanceof Date ? value : new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "";
+    }
+
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = String(date.getFullYear());
+
+    return `${day}/${month}/${year}`;
+}
+
 async function generateProposal() {
     clearProposalMessages();
 
@@ -100,7 +114,7 @@ async function generateProposal() {
         setTextOrEmpty(proposedSolution, data.proposed_solution, "No proposed solution generated.");
         setTextOrEmpty(expectedValue, data.expected_value, "No expected value generated.");
         setTextOrEmpty(nextStep, data.next_step, "No next step generated.");
-        proposalDate.textContent = new Date().toLocaleDateString();
+        proposalDate.textContent = formatWesternDate(new Date());
         showProposalSuccess("Proposal generated successfully.");
     } catch (error) {
         showProposalError(error.message || "Something went wrong while generating the proposal.");
