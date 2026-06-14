@@ -23,7 +23,7 @@
     </div>
 {% endif %}
 
-<section class="card">
+<section class="card" id="proposalGenerator" data-client-id="{% if selected_client %}{{ selected_client.id }}{% endif %}">
     <div class="form-group">
         <label for="proposalUserRequest">User Request</label>
         <textarea
@@ -34,7 +34,9 @@
     </div>
 
     <div class="button-row">
-        <button id="generateProposalBtn" class="btn primary" type="button">Generate Proposal</button>
+        <button id="generateProposalBtn" class="btn primary" type="button">
+            {% if selected_client %}Generate & Save Proposal{% else %}Generate Proposal{% endif %}
+        </button>
         <button id="clearProposalBtn" class="btn secondary" type="button">Clear</button>
     </div>
 
@@ -42,8 +44,48 @@
     <div id="proposalSuccess" class="success-message" style="display: none;"></div>
 </section>
 
+<section class="card saved-proposals-card">
+    <h3 class="section-title">Saved Proposals</h3>
+    {% if saved_proposals %}
+        <table class="table saved-proposals-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Client</th>
+                    <th>Status</th>
+                    <th>Updated</th>
+                    <th>PDF</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for proposal in saved_proposals %}
+                    <tr>
+                        <td>
+                            <strong>{{ proposal.title }}</strong>
+                            {% if proposal.product %}<br><span class="helper-text">{{ proposal.product.name }}</span>{% endif %}
+                        </td>
+                        <td>{{ proposal.client.name }}</td>
+                        <td><span class="pill blue">{{ proposal.get_status_display }}</span></td>
+                        <td>{{ proposal.updated_at|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            {% if proposal.pdf_file %}
+                                <a class="btn secondary" href="{{ proposal.pdf_file.url }}" target="_blank" rel="noopener noreferrer">Open PDF</a>
+                            {% else %}
+                                <span class="empty-state">No PDF</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="empty-state">No saved proposals yet.</p>
+    {% endif %}
+</section>
+
 <section id="proposalResultArea" class="result-area" style="display: none;">
     <div class="proposal-actions">
+        <a id="savedProposalLink" class="btn primary" href="#" target="_blank" rel="noopener noreferrer" style="display: none;">Open Saved PDF</a>
         <button id="downloadProposalBtn" class="btn primary" type="button">Download PDF</button>
         <button id="printProposalBtn" class="btn secondary" type="button">Print / Save as PDF</button>
         <button id="copyProposalBtn" class="btn secondary" type="button">Copy Full Proposal</button>
