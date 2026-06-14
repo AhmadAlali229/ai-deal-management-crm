@@ -273,6 +273,29 @@ function renderCompanyCards(companies) {
         .join("");
 }
 
+async function pollLeadDiscoveryTask(taskId, { intervalMs = 2000, timeoutMs = 180000 } = {}) {
+    const startedAt = Date.now();
+
+    while (Date.now() - startedAt < timeoutMs) {
+        const data = await requestJson(`/api/v1/lead-discovery/tasks/${taskId}/`);
+
+        if (!data) {
+            return { status: "error", warnings: ["Your session expired. Please log in again."] };
+        }
+
+        if (data.state === "SUCCESS") {
+            return data.result;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
+
+    return {
+        status: "error",
+        warnings: ["Lead discovery is taking longer than expected. Please check back later."]
+    };
+}
+
 async function findLeads() {
     clearError();
     findLeadsBtn.disabled = true;
@@ -292,7 +315,21 @@ async function findLeads() {
             return;
         }
 
-        discoveredCompanies = data.companies || [];
+        if (data.source === "database") {
+            discoveredCompanies = data.companies || [];
+            renderCompanyCards(discoveredCompanies);
+            return;
+        }
+
+        findLeadsBtn.textContent = "Searching the web... this can take a minute";
+        const result = await pollLeadDiscoveryTask(data.task_id);
+
+        if (result.status === "error") {
+            showError((result.warnings || []).join(" ") || "Could not find leads.");
+            return;
+        }
+
+        discoveredCompanies = result.companies || [];
         renderCompanyCards(discoveredCompanies);
     } catch (error) {
         showError(error.message || "Could not find leads.");

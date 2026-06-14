@@ -1,3 +1,4 @@
+from celery.result import AsyncResult
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -5,6 +6,8 @@ from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 
 from app.models import LeadCompany, LeadCompanyContactStatus
+from app.tasks import run_lead_discovery_refresh_task
+from deal_iq.celery import app as celery_app
 from utils.slack import notify_exception
 
 from .constants import EMPTY_LEAD_DISCOVERY_RESPONSE, PRODUCT_PROFILES
@@ -15,7 +18,6 @@ from .serializers import (
     LeadDiscoveryRefreshSerializer,
     PreviousLeadDiscoveryQuerySerializer,
 )
-from .services import refresh_lead_discovery
 from .throttles import LeadDiscoveryRateThrottle
 from .llm import generate_deal_suggestion
 
@@ -144,16 +146,15 @@ def lead_discovery_find_api(request):
                 status=status.HTTP_200_OK,
             )
 
-        refresh_result = refresh_lead_discovery(
+        task = run_lead_discovery_refresh_task.delay(
             product_key=product_key,
             target_market=target_market,
             city=city,
             max_results=max_results,
             include_people=True,
+            user_id=request.user.id,
+            exclude_company_ids=list(contacted_ids),
         )
-
-        saved_companies = refresh_result.get("saved_companies", [])
-        companies = [company for company in saved_companies if company.id not in contacted_ids]
 
     except Exception as error:
         notify_exception("Lead discovery find failed", error)
@@ -173,14 +174,15 @@ def lead_discovery_find_api(request):
 
     return Response(
         {
+            "task_id": task.id,
+            "status": "queued",
             "product_key": product_key,
             "product_name": PRODUCT_PROFILES.get(product_key, {}).get("name"),
             "target_market": target_market,
-            "companies": serialize_companies(companies, request),
             "source": "web_search",
-            "warnings": refresh_result.get("warnings", []),
+            "warnings": [],
         },
-        status=status.HTTP_200_OK,
+        status=status.HTTP_202_ACCEPTED,
     )
 
 
@@ -294,16 +296,14 @@ def lead_discovery_refresh_api(request):
     include_people = serializer.validated_data.get("include_people")
 
     try:
-        refresh_result = refresh_lead_discovery(
+        task = run_lead_discovery_refresh_task.delay(
             product_key=product_key,
             target_market=target_market,
             city=city,
             max_results=max_results,
             include_people=include_people,
+            user_id=request.user.id,
         )
-
-        saved_companies = refresh_result.get("saved_companies", [])
-        companies = serialize_companies(saved_companies, request)
 
     except Exception as error:
         notify_exception("Lead discovery refresh failed", error)
@@ -323,12 +323,25 @@ def lead_discovery_refresh_api(request):
 
     return Response(
         {
+            "task_id": task.id,
+            "status": "queued",
             "product_key": product_key,
             "product_name": PRODUCT_PROFILES.get(product_key, {}).get("name"),
             "target_market": target_market,
-            "companies": companies,
-            "search_queries_used": refresh_result.get("search_queries_used", []),
-            "warnings": refresh_result.get("warnings", []),
+            "warnings": [],
         },
-        status=status.HTTP_200_OK,
+        status=status.HTTP_202_ACCEPTED,
     )
+
+
+@api_view(["GET"])
+def lead_discovery_task_status_api(request, task_id):
+    result = AsyncResult(task_id, app=celery_app)
+
+    if result.ready():
+        return Response(
+            {"state": result.state, "result": result.result},
+            status=status.HTTP_200_OK,
+        )
+
+    return Response({"state": result.state}, status=status.HTTP_200_OK)
