@@ -196,6 +196,22 @@ class ProposalGeneratorPageView(ClientPromptContextMixin, LoginRequiredMixin, Te
     template_name = "services/proposal_generator/proposal_generator.html"
     prompt_kind = "proposal"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        selected_client = context.get("selected_client")
+        saved_proposals = Proposal.objects.select_related(
+            "client",
+            "deal",
+            "product",
+            "generated_by",
+        )
+
+        if selected_client:
+            saved_proposals = saved_proposals.filter(client=selected_client)
+
+        context["saved_proposals"] = saved_proposals.order_by("-updated_at")[:10]
+        return context
+
 
 class LeadDiscoveryPageView(LoginRequiredMixin, TemplateView):
     template_name = "services/lead_discovery/lead_discovery.html"

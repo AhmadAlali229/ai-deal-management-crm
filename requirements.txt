@@ -9,3 +9,4 @@ celery==5.4.0
 redis==5.0.8
 django-storages
 boto3
+reportlab

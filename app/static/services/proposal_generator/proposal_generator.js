@@ -1,6 +1,7 @@
 const generateProposalBtn = document.getElementById("generateProposalBtn");
 const clearProposalBtn = document.getElementById("clearProposalBtn");
 const copyProposalBtn = document.getElementById("copyProposalBtn");
+const proposalGenerator = document.getElementById("proposalGenerator");
 const proposalUserRequestInput = document.getElementById("proposalUserRequest");
 const proposalError = document.getElementById("proposalError");
 const proposalSuccess = document.getElementById("proposalSuccess");
@@ -15,8 +16,10 @@ const proposalDate = document.getElementById("proposalDate");
 const proposalPdf = document.getElementById("proposalPdf");
 const downloadProposalBtn = document.getElementById("downloadProposalBtn");
 const printProposalBtn = document.getElementById("printProposalBtn");
+const savedProposalLink = document.getElementById("savedProposalLink");
 
 let latestProposalData = null;
+const selectedClientId = proposalGenerator ? proposalGenerator.dataset.clientId : "";
 
 function getCsrfToken() {
     const metaToken = document.querySelector('meta[name="csrf-token"]');
@@ -93,7 +96,10 @@ async function generateProposal() {
                 "Content-Type": "application/json",
                 "X-CSRFToken": getCsrfToken()
             },
-            body: JSON.stringify({ user_request: userRequest })
+            body: JSON.stringify({
+                user_request: userRequest,
+                client_id: selectedClientId || null
+            })
         });
 
         if (response.status === 403 || response.status === 401) {
@@ -115,7 +121,21 @@ async function generateProposal() {
         setTextOrEmpty(expectedValue, data.expected_value, "No expected value generated.");
         setTextOrEmpty(nextStep, data.next_step, "No next step generated.");
         proposalDate.textContent = formatWesternDate(new Date());
-        showProposalSuccess("Proposal generated successfully.");
+
+        if (data.proposal && data.proposal.pdf_url) {
+            savedProposalLink.href = data.proposal.pdf_url;
+            savedProposalLink.style.display = "inline-flex";
+            showProposalSuccess("Proposal generated and saved.");
+        } else {
+            savedProposalLink.style.display = "none";
+            savedProposalLink.removeAttribute("href");
+
+            if (data.save_error) {
+                showProposalError(data.save_error);
+            } else {
+                showProposalSuccess("Proposal generated successfully.");
+            }
+        }
     } catch (error) {
         showProposalError(error.message || "Something went wrong while generating the proposal.");
         console.error(error);
@@ -137,6 +157,8 @@ function clearProposalPage() {
     setTextOrEmpty(expectedValue, null, "No expected value generated yet.");
     setTextOrEmpty(nextStep, null, "No next step generated yet.");
     proposalDate.textContent = "";
+    savedProposalLink.style.display = "none";
+    savedProposalLink.removeAttribute("href");
 }
 
 function buildFullProposalText(data) {
