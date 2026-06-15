@@ -1,83 +1,101 @@
 from io import BytesIO
 from xml.sax.saxutils import escape
 
-from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
-from reportlab.platypus import (
-    Paragraph,
-    SimpleDocTemplate,
-    Spacer,
-    Table,
-    TableStyle,
-)
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
 
 def build_proposal_pdf(client, deal, product, proposal_data):
-    """Render a generated proposal as a PDF document and return its bytes."""
     buffer = BytesIO()
-    doc = SimpleDocTemplate(
+    document = SimpleDocTemplate(
         buffer,
-        pagesize=letter,
-        topMargin=0.75 * inch,
-        bottomMargin=0.75 * inch,
-        leftMargin=0.75 * inch,
-        rightMargin=0.75 * inch,
+        pagesize=A4,
+        rightMargin=0.7 * inch,
+        leftMargin=0.7 * inch,
+        topMargin=0.65 * inch,
+        bottomMargin=0.65 * inch,
     )
 
     styles = getSampleStyleSheet()
-    title = proposal_data.get("proposal_title") or f"{client.name} Proposal"
+    title_style = ParagraphStyle(
+        "DealIQTitle",
+        parent=styles["Title"],
+        fontName="Helvetica-Bold",
+        fontSize=22,
+        leading=26,
+        textColor=colors.HexColor("#145c43"),
+        spaceAfter=16,
+    )
+    section_style = ParagraphStyle(
+        "DealIQSection",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=12,
+        leading=15,
+        textColor=colors.HexColor("#1a7a55"),
+        spaceBefore=14,
+        spaceAfter=7,
+    )
+    body_style = ParagraphStyle(
+        "DealIQBody",
+        parent=styles["BodyText"],
+        fontName="Helvetica",
+        fontSize=10,
+        leading=15,
+        textColor=colors.HexColor("#33483f"),
+        spaceAfter=8,
+    )
+    meta_style = ParagraphStyle(
+        "DealIQMeta",
+        parent=body_style,
+        textColor=colors.HexColor("#66786f"),
+    )
 
     story = [
-        Paragraph(escape(title), styles["Title"]),
-        Spacer(1, 12),
+        Paragraph(escape(proposal_data.get("proposal_title") or "Proposal"), title_style),
+        Paragraph("Deal IQ Proposal", meta_style),
+        Spacer(1, 8),
     ]
 
-    info_rows = [["Client", client.name]]
-    if client.industry:
-        info_rows.append(["Industry", client.industry])
-    if client.segment:
-        info_rows.append(["Segment", client.segment])
-    if product:
-        info_rows.append(["Product", product.name])
-    if deal:
-        info_rows.append(["Deal", deal.name])
-        if deal.value is not None:
-            info_rows.append(["Deal Value", f"${deal.value:,.2f}"])
+    client_bits = [
+        f"<b>Client:</b> {escape(client.name)}",
+        f"<b>Industry:</b> {escape(client.industry or 'Not specified')}",
+        f"<b>Segment:</b> {escape(client.segment or 'Not specified')}",
+    ]
 
-    info_table = Table(
-        [[escape(str(label)), escape(str(value))] for label, value in info_rows],
-        colWidths=[1.5 * inch, 4.5 * inch],
-    )
-    info_table.setStyle(
-        TableStyle(
-            [
-                ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ]
-        )
-    )
-    story.append(info_table)
-    story.append(Spacer(1, 18))
+    primary_contact = client.contacts.filter(is_primary=True).first() or client.contacts.first()
+    if primary_contact:
+        contact_line = primary_contact.name
+        if primary_contact.title:
+            contact_line += f" / {primary_contact.title}"
+        if primary_contact.email:
+            contact_line += f" / {primary_contact.email}"
+        client_bits.append(f"<b>Contact:</b> {escape(contact_line)}")
+
+    if deal:
+        client_bits.append(f"<b>Deal:</b> {escape(deal.name)}")
+
+    if product:
+        client_bits.append(f"<b>Product:</b> {escape(product.name)}")
+
+    story.append(Paragraph("Client", section_style))
+    story.append(Paragraph("<br/>".join(client_bits), body_style))
 
     sections = [
-        ("Client Summary", proposal_data.get("client_summary")),
+        ("Situation", proposal_data.get("client_summary")),
         ("Problem Statement", proposal_data.get("problem_statement")),
-        ("Proposed Solution", proposal_data.get("proposed_solution")),
+        ("Recommended Proposal", proposal_data.get("proposed_solution")),
         ("Expected Value", proposal_data.get("expected_value")),
         ("Next Step", proposal_data.get("next_step")),
     ]
 
-    for heading, text in sections:
-        if not text:
-            continue
-        story.append(Paragraph(escape(heading), styles["Heading2"]))
-        for paragraph in str(text).split("\n"):
-            paragraph = paragraph.strip()
-            if paragraph:
-                story.append(Paragraph(escape(paragraph), styles["BodyText"]))
-        story.append(Spacer(1, 12))
+    for heading, value in sections:
+        story.append(Paragraph(heading, section_style))
+        story.append(Paragraph(escape(value or "Not specified"), body_style))
 
-    doc.build(story)
+    document.build(story)
+    buffer.seek(0)
     return buffer.getvalue()

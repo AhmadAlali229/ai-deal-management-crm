@@ -1,0 +1,74 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Semantic Search | Deal IQ{% endblock %}
+{% block page_title %}Semantic Search{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/semantic_search/semantic_search.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h2>Semantic Search</h2>
+        <p>Search saved clients, deals, proposals, and discovered leads by meaning.</p>
+    </div>
+</section>
+
+<section class="card semantic-search-card">
+    <div class="form-group">
+        <label for="semanticSearchQuery">Search Query</label>
+        <textarea
+            id="semanticSearchQuery"
+            placeholder="Example: clients with retention risk and expansion opportunity"
+        ></textarea>
+    </div>
+
+    <div class="semantic-filter-grid">
+        <label class="semantic-check">
+            <input type="checkbox" name="sourceType" value="client" checked>
+            <span>Clients</span>
+        </label>
+        <label class="semantic-check">
+            <input type="checkbox" name="sourceType" value="deal" checked>
+            <span>Deals</span>
+        </label>
+        <label class="semantic-check">
+            <input type="checkbox" name="sourceType" value="proposal" checked>
+            <span>Proposals</span>
+        </label>
+        <label class="semantic-check">
+            <input type="checkbox" name="sourceType" value="lead_company" checked>
+            <span>Lead Companies</span>
+        </label>
+        <div class="form-group semantic-limit">
+            <label for="semanticLimit">Results</label>
+            <select id="semanticLimit">
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="button-row">
+        <button id="semanticSearchBtn" class="btn primary" type="button">Search</button>
+        <button id="clearSemanticSearchBtn" class="btn secondary" type="button">Clear</button>
+    </div>
+
+    <div id="semanticError" class="error-message" style="display: none;"></div>
+    <div id="semanticSuccess" class="success-message" style="display: none;"></div>
+</section>
+
+<section id="semanticResults" class="semantic-results">
+    <div class="empty-search">
+        <h3>No search run</h3>
+        <p>Enter a query and search indexed CRM data.</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/semantic_search/semantic_search.js' %}"></script>
+{% endblock %}

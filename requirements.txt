@@ -11,3 +11,5 @@ django-storages
 boto3
 reportlab
 social-auth-app-django==5.9.0
+pgvector
+google-genai

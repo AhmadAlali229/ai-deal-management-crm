@@ -15,6 +15,7 @@ from .models import (
     Proposal,
     AuditLog,
     APIUsageLog,
+    SemanticDocument,
     UserPermission,
     LeadCompany, 
     LeadCompanyContactStatus,
@@ -448,6 +449,33 @@ class APIUsageLogAdmin(admin.ModelAdmin):
         "total_tokens",
         "error_message",
         "created_at",
+    )
+
+
+@admin.register(SemanticDocument)
+class SemanticDocumentAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "source_type",
+        "source_id",
+        "embedding_model",
+        "embedded_at",
+        "updated_at",
+    )
+    search_fields = (
+        "title",
+        "content",
+        "source_type",
+    )
+    list_filter = (
+        "source_type",
+        "embedding_model",
+        "embedded_at",
+    )
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+        "embedded_at",
     )
 
 

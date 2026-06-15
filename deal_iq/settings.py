@@ -4,7 +4,14 @@ from dotenv import load_dotenv
 from datetime import timedelta  
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ".env", override=True)
+
+
+def env_int(name, default):
+    try:
+        return int(os.getenv(name, default))
+    except (TypeError, ValueError):
+        return default
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
@@ -204,3 +211,10 @@ SOCIAL_AUTH_PIPELINE = (
     "social_core.pipeline.user.user_details",
     "app.pipeline.save_jwt_tokens_to_session",
 )
+# Embeddings / semantic search
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", "gemini")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
+EMBEDDING_DIMENSIONS = env_int("EMBEDDING_DIMENSIONS", 768)
+SEMANTIC_SEARCH_DEFAULT_LIMIT = env_int("SEMANTIC_SEARCH_DEFAULT_LIMIT", 5)
+SEMANTIC_SEARCH_MAX_LIMIT = env_int("SEMANTIC_SEARCH_MAX_LIMIT", 20)
