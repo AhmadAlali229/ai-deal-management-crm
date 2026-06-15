@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 from celery import shared_task
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from utils.slack import notify_exception, send_message_to_slack
 
@@ -60,4 +61,64 @@ def run_lead_discovery_refresh_task(
             "companies": [],
             "search_queries_used": [],
             "warnings": ["Lead discovery failed. Please try again later."],
+        }
+
+
+@shared_task
+def process_meeting_recording_task(meeting_id, user_id=None):
+    from app.apis.meeting_intelligence.services import (
+        generate_meeting_summary,
+        save_meeting_intelligence,
+        transcribe_meeting_recording,
+    )
+    from app.apis.semantic_search.services import index_meeting
+    from app.models import Meeting
+
+    user = get_user_model().objects.filter(pk=user_id).first() if user_id else None
+
+    try:
+        meeting = Meeting.objects.select_related("client", "deal").get(pk=meeting_id)
+    except Meeting.DoesNotExist:
+        return {"status": "error", "message": "Meeting was not found."}
+
+    try:
+        meeting.processing_status = "processing"
+        meeting.processing_error = ""
+        meeting.save(update_fields=["processing_status", "processing_error", "updated_at"])
+
+        transcript = transcribe_meeting_recording(meeting, user=user)
+        meeting.transcript = transcript
+        meeting.save(update_fields=["transcript", "updated_at"])
+
+        summary_data = generate_meeting_summary(meeting, user=user)
+        save_meeting_intelligence(meeting, summary_data, user=user)
+
+        try:
+            index_meeting(meeting)
+        except Exception as error:
+            notify_exception("Meeting semantic indexing failed", error)
+
+        return {
+            "status": "success",
+            "meeting_id": meeting.id,
+        }
+    except Exception as error:
+        notify_exception("Meeting intelligence processing failed", error)
+
+        meeting.processing_status = "failed"
+        meeting.processing_error = str(error)[:2000]
+        meeting.processed_at = timezone.now()
+        meeting.save(
+            update_fields=[
+                "processing_status",
+                "processing_error",
+                "processed_at",
+                "updated_at",
+            ]
+        )
+
+        return {
+            "status": "error",
+            "meeting_id": meeting.id,
+            "message": "Meeting processing failed.",
         }

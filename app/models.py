@@ -378,6 +378,13 @@ class Meeting(models.Model):
         ("cancelled", "Cancelled"),
     ]
 
+    PROCESSING_STATUS_CHOICES = [
+        ("uploaded", "Uploaded"),
+        ("processing", "Processing"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
+    ]
+
     client = models.ForeignKey(
         Client,
         on_delete=models.CASCADE,
@@ -394,14 +401,27 @@ class Meeting(models.Model):
 
     title = models.CharField(max_length=255)
     meeting_link = models.URLField(blank=True, null=True)
+    recording_file = models.FileField(
+        upload_to="meeting_recordings/",
+        blank=True,
+        null=True
+    )
+    recording_original_name = models.CharField(max_length=255, blank=True, null=True)
 
     status = models.CharField(
         max_length=50,
         choices=STATUS_CHOICES,
         default="scheduled"
     )
+    processing_status = models.CharField(
+        max_length=50,
+        choices=PROCESSING_STATUS_CHOICES,
+        default="uploaded"
+    )
+    processing_error = models.TextField(blank=True, null=True)
 
     scheduled_at = models.DateTimeField(blank=True, null=True)
+    processed_at = models.DateTimeField(blank=True, null=True)
 
     pre_meeting_summary = models.TextField(blank=True, null=True)
     client_context_summary = models.TextField(blank=True, null=True)
@@ -445,6 +465,15 @@ class MeetingAINote(models.Model):
         ("objection", "Objection"),
         ("next_step", "Next Step"),
         ("risk", "Risk"),
+        ("key_discussion_points", "Key Discussion Points"),
+        ("risks", "Risks"),
+        ("opportunities", "Opportunities"),
+        ("pain_points", "Pain Points"),
+        ("objections", "Objections"),
+        ("buying_signals", "Buying Signals"),
+        ("next_steps", "Next Steps"),
+        ("deal_update_suggestion", "Deal Update Suggestion"),
+        ("client_health_signal", "Client Health Signal"),
     ]
 
     meeting = models.ForeignKey(
@@ -653,6 +682,7 @@ class SemanticDocument(models.Model):
         ("deal", "Deal"),
         ("proposal", "Proposal"),
         ("lead_company", "Lead Company"),
+        ("meeting", "Meeting"),
     ]
 
     source_type = models.CharField(max_length=50, choices=SOURCE_TYPE_CHOICES, db_index=True)

@@ -5,7 +5,7 @@ from django.conf import settings
 from django.utils import timezone
 from pgvector.django import CosineDistance
 
-from app.models import Client, Deal, LeadCompany, Proposal, SemanticDocument
+from app.models import Client, Deal, LeadCompany, Meeting, Proposal, SemanticDocument
 
 from .constants import SUPPORTED_SOURCE_TYPES
 from .embedding_client import generate_embedding
@@ -128,6 +128,32 @@ def build_lead_company_document(company):
     return title, content, metadata
 
 
+def build_meeting_document(meeting):
+    title = meeting.title
+    content = join_labeled_parts(
+        [
+            ("Meeting", meeting.title),
+            ("Client", meeting.client.name),
+            ("Deal", meeting.deal.name if meeting.deal else None),
+            ("Scheduled at", meeting.scheduled_at),
+            ("Transcript", meeting.transcript),
+            ("Post-meeting summary", meeting.post_meeting_summary),
+            ("Action items", meeting.action_items),
+            ("Follow-up email draft", meeting.follow_up_email_draft),
+            ("Client context summary", meeting.client_context_summary),
+        ]
+    )
+    metadata = {
+        "meeting_id": meeting.id,
+        "client_id": meeting.client_id,
+        "client_name": meeting.client.name,
+        "deal_id": meeting.deal_id,
+        "deal_name": meeting.deal.name if meeting.deal else None,
+        "url": f"/meeting-intelligence/?meeting_id={meeting.id}",
+    }
+    return title, content, metadata
+
+
 SOURCE_CONFIG = {
     "client": {
         "model": Client,
@@ -148,6 +174,11 @@ SOURCE_CONFIG = {
         "model": LeadCompany,
         "queryset": lambda: LeadCompany.objects.all(),
         "builder": build_lead_company_document,
+    },
+    "meeting": {
+        "model": Meeting,
+        "queryset": lambda: Meeting.objects.select_related("client", "deal"),
+        "builder": build_meeting_document,
     },
 }
 
@@ -230,6 +261,10 @@ def index_proposal(proposal):
 
 def index_lead_company(company):
     return index_source_object("lead_company", company)
+
+
+def index_meeting(meeting):
+    return index_source_object("meeting", meeting)
 
 
 def reindex_source(source_type, source_id):

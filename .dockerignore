@@ -1,0 +1,17 @@
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+**/__pycache__/
+*.pyc
+.git/
+.gitignore
+.env
+media/
+staticfiles/
+.pytest_cache/
+.idea/
+.vscode/
+*.sqlite3
+reports/performance/

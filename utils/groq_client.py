@@ -28,8 +28,11 @@ def get_token_usage(response):
 def create_api_usage_log(
     *,
     request=None,
+    user=None,
     feature,
     model_name=None,
+    request_path=None,
+    request_method=None,
     status_code=None,
     success=False,
     input_tokens=0,
@@ -41,11 +44,11 @@ def create_api_usage_log(
         from app.models import APIUsageLog
 
         APIUsageLog.objects.create(
-            user=get_request_user(request),
+            user=user or get_request_user(request),
             feature=feature,
             model_name=model_name,
-            request_path=request.path if request else None,
-            request_method=request.method if request else None,
+            request_path=request_path or (request.path if request else None),
+            request_method=request_method or (request.method if request else None),
             status_code=status_code,
             success=success,
             input_tokens=input_tokens,
@@ -63,6 +66,9 @@ def call_groq_json_model(
     user_input,
     groq_params,
     request=None,
+    user=None,
+    request_path=None,
+    request_method=None,
     feature=None,
 ):
     input_tokens = 0
@@ -98,8 +104,11 @@ def call_groq_json_model(
         if feature:
             create_api_usage_log(
                 request=request,
+                user=user,
                 feature=feature,
                 model_name=model_name,
+                request_path=request_path,
+                request_method=request_method,
                 status_code=200,
                 success=True,
                 input_tokens=input_tokens,
@@ -113,8 +122,11 @@ def call_groq_json_model(
         if feature:
             create_api_usage_log(
                 request=request,
+                user=user,
                 feature=feature,
                 model_name=model_name,
+                request_path=request_path,
+                request_method=request_method,
                 status_code=502,
                 success=False,
                 input_tokens=input_tokens,
@@ -135,6 +147,9 @@ def call_groq_json_model_with_fallback(
     default_response,
     log_prefix,
     request=None,
+    user=None,
+    request_path=None,
+    request_method=None,
     feature=None,
 ):
     try:
@@ -144,6 +159,9 @@ def call_groq_json_model_with_fallback(
             user_input=user_input,
             groq_params=groq_params,
             request=request,
+            user=user,
+            request_path=request_path,
+            request_method=request_method,
             feature=feature,
         )
     except Exception as primary_error:
@@ -156,6 +174,9 @@ def call_groq_json_model_with_fallback(
                 user_input=user_input,
                 groq_params=groq_params,
                 request=request,
+                user=user,
+                request_path=request_path,
+                request_method=request_method,
                 feature=feature,
             )
         except Exception as backup_error:

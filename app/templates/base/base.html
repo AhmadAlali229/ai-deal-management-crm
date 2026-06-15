@@ -25,6 +25,7 @@
                 <a href="{% url 'clients' %}" class="{% if request.resolver_match.url_name == 'clients' %}active{% endif %}">Clients</a>
                 <a href="{% url 'lead-discovery-page' %}" class="{% if request.resolver_match.url_name == 'lead-discovery-page' %}active{% endif %}">Lead Discovery</a>
                 <a href="{% url 'semantic-search-page' %}" class="{% if request.resolver_match.url_name == 'semantic-search-page' %}active{% endif %}">Semantic Search</a>
+                <a href="{% url 'meeting-intelligence-page' %}" class="{% if request.resolver_match.url_name == 'meeting-intelligence-page' %}active{% endif %}">Meetings</a>
                 <a href="{% url 'email-generator-page' %}" class="{% if request.resolver_match.url_name == 'email-generator-page' %}active{% endif %}">AI Email</a>
                 <a href="{% url 'proposal-generator-page' %}" class="{% if request.resolver_match.url_name == 'proposal-generator-page' %}active{% endif %}">Proposal</a>
                 <a href="/admin/">Admin</a>

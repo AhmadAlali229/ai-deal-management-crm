@@ -1,5 +1,8 @@
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import connection
 from django.db.models import Q, Sum
+from django.http import JsonResponse
 from django.urls import reverse_lazy
 from django.views.generic.edit import FormView
 from django.views.generic import ListView, TemplateView
@@ -13,6 +16,55 @@ from .models import (
     Meeting,
     Proposal,
 )
+
+
+def health_check_view(request):
+    if not settings.DEBUG:
+        return JsonResponse({"detail": "Not found"}, status=404)
+
+    return JsonResponse({"status": "ok"})
+
+
+def deep_health_check_view(request):
+    if not settings.DEBUG:
+        return JsonResponse({"detail": "Not found"}, status=404)
+
+    checks = {
+        "database": "unknown",
+        "valkey": "unknown",
+    }
+    status_code = 200
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        checks["database"] = "ok"
+    except Exception as exc:
+        checks["database"] = f"error:{exc.__class__.__name__}"
+        status_code = 503
+
+    try:
+        from redis import Redis
+
+        client = Redis.from_url(
+            settings.CELERY_BROKER_URL,
+            socket_connect_timeout=0.2,
+            socket_timeout=0.2,
+        )
+        client.ping()
+        checks["valkey"] = "ok"
+    except Exception as exc:
+        checks["valkey"] = f"error:{exc.__class__.__name__}"
+        status_code = 503
+
+    return JsonResponse(
+        {
+            "status": "ok" if status_code == 200 else "error",
+            "checks": checks,
+        },
+        status=status_code,
+    )
 
 
 class DirectPasswordResetView(FormView):
@@ -219,3 +271,26 @@ class LeadDiscoveryPageView(LoginRequiredMixin, TemplateView):
 
 class SemanticSearchPageView(LoginRequiredMixin, TemplateView):
     template_name = "services/semantic_search/semantic_search.html"
+
+
+class MeetingIntelligencePageView(LoginRequiredMixin, TemplateView):
+    template_name = "services/meeting_intelligence/meeting_intelligence.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        meetings = Meeting.objects.select_related("client", "deal")
+
+        if not self.request.user.is_staff:
+            meetings = meetings.filter(
+                Q(created_by=self.request.user) | Q(connected_by=self.request.user)
+            ).distinct()
+
+        context.update(
+            {
+                "clients": Client.objects.prefetch_related("deals").all(),
+                "deals": Deal.objects.select_related("client", "product").all(),
+                "saved_meetings": meetings.order_by("-created_at")[:10],
+                "selected_meeting_id": self.request.GET.get("meeting_id", ""),
+            }
+        )
+        return context
