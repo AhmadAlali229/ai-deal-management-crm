@@ -13,6 +13,8 @@ urlpatterns = [
     path("api/auth/login/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/", include("app.urls")),
+    # Google OAuth2 (social-auth-app-django)
+    path("oauth/", include("social_django.urls", namespace="social")),
     # UI pages
     path("", include("app.urls")),
 
