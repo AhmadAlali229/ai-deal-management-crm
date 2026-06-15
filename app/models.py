@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.db import models
+from pgvector.django import VectorField
 
 
 class UserProfile(models.Model):
@@ -644,6 +645,49 @@ class APIUsageLog(models.Model):
     def __str__(self):
         username = self.user.username if self.user else "Anonymous"
         return f"{username} - {self.feature} - {self.model_name or 'No model'}"
+
+
+class SemanticDocument(models.Model):
+    SOURCE_TYPE_CHOICES = [
+        ("client", "Client"),
+        ("deal", "Deal"),
+        ("proposal", "Proposal"),
+        ("lead_company", "Lead Company"),
+    ]
+
+    source_type = models.CharField(max_length=50, choices=SOURCE_TYPE_CHOICES, db_index=True)
+    source_id = models.PositiveIntegerField(db_index=True)
+    chunk_index = models.PositiveIntegerField(default=0)
+
+    title = models.CharField(max_length=255)
+    content = models.TextField()
+    content_hash = models.CharField(max_length=64, db_index=True)
+
+    embedding = VectorField(dimensions=768)
+    embedding_model = models.CharField(max_length=150, db_index=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    embedded_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["source_type", "source_id", "chunk_index"]
+        unique_together = (
+            "source_type",
+            "source_id",
+            "chunk_index",
+            "embedding_model",
+        )
+        indexes = [
+            models.Index(fields=["source_type"]),
+            models.Index(fields=["source_id"]),
+            models.Index(fields=["embedding_model"]),
+            models.Index(fields=["content_hash"]),
+        ]
+
+    def __str__(self):
+        return f"{self.get_source_type_display()} {self.source_id} - {self.title}"
 
 
 class UserPermission(models.Model):

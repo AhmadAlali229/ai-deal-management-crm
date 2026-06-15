@@ -38,6 +38,8 @@ def create_api_usage_log(
     error_message=None,
 ):
     try:
+        from app.models import APIUsageLog
+
         APIUsageLog.objects.create(
             user=get_request_user(request),
             feature=feature,

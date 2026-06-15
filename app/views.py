@@ -215,3 +215,7 @@ class ProposalGeneratorPageView(ClientPromptContextMixin, LoginRequiredMixin, Te
 
 class LeadDiscoveryPageView(LoginRequiredMixin, TemplateView):
     template_name = "services/lead_discovery/lead_discovery.html"
+
+
+class SemanticSearchPageView(LoginRequiredMixin, TemplateView):
+    template_name = "services/semantic_search/semantic_search.html"

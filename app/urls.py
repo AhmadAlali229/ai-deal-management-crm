@@ -9,6 +9,7 @@ from app.views import (
     HomePageView,
     LeadDiscoveryPageView,
     ProposalGeneratorPageView,
+    SemanticSearchPageView,
 )
 
 urlpatterns = [
@@ -21,7 +22,9 @@ urlpatterns = [
     path("v1/email-generator/", include("app.apis.email_generator.urls")),
     path("v1/proposal-generator/", include("app.apis.proposal_generator.urls")),
     path("v1/lead-discovery/", include("app.apis.lead_discovery.urls")),
+    path("v1/semantic-search/", include("app.apis.semantic_search.urls")),
     path("email-generator/", EmailGeneratorPageView.as_view(), name="email-generator-page"),
     path("proposal-generator/", ProposalGeneratorPageView.as_view(), name="proposal-generator-page"),
     path("lead-discovery/", LeadDiscoveryPageView.as_view(), name="lead-discovery-page"),
+    path("semantic-search/", SemanticSearchPageView.as_view(), name="semantic-search-page"),
 ]
