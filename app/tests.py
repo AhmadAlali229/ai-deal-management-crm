@@ -1,12 +1,15 @@
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
+from unittest.mock import patch
 
 from app.apis.meeting_intelligence.serializers import MeetingUploadSerializer
 from app.apis.meeting_intelligence.services import (
     normalize_summary_response,
     save_meeting_intelligence,
 )
+from app.apis.rag_chatbot.serializers import RAGAskSerializer
+from app.apis.rag_chatbot.services import ask_rag_chatbot, build_context_block
 from app.apis.semantic_search.serializers import SemanticSearchSerializer
 from app.apis.semantic_search.services import (
     build_client_document,
@@ -16,7 +19,18 @@ from app.apis.semantic_search.services import (
     build_proposal_document,
     get_content_hash,
 )
-from app.models import Client, Deal, LeadCompany, Meeting, MeetingAINote, Product, Proposal
+from app.models import (
+    Client,
+    Deal,
+    LeadCompany,
+    Meeting,
+    MeetingAINote,
+    Product,
+    Proposal,
+    RAGChatMessage,
+    RAGChatSource,
+    SemanticDocument,
+)
 
 
 class SemanticSearchServiceTests(SimpleTestCase):
@@ -243,3 +257,128 @@ class MeetingIntelligenceServiceTests(TestCase):
                 content__icontains="Budget timing",
             ).exists()
         )
+
+
+class RAGChatbotSerializerTests(SimpleTestCase):
+    @override_settings(RAG_DEFAULT_LIMIT=5, RAG_MAX_LIMIT=10)
+    def test_ask_serializer_defaults_and_validates_source_types(self):
+        serializer = RAGAskSerializer(
+            data={
+                "question": "Which clients need follow up?",
+                "source_types": ["client", "meeting"],
+            }
+        )
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(serializer.validated_data["limit"], 5)
+
+        invalid_serializer = RAGAskSerializer(
+            data={
+                "question": "Which clients need follow up?",
+                "source_types": ["unknown"],
+            }
+        )
+
+        self.assertFalse(invalid_serializer.is_valid())
+        self.assertIn("source_types", invalid_serializer.errors)
+
+    @override_settings(RAG_MAX_LIMIT=10)
+    def test_ask_serializer_rejects_limit_above_max(self):
+        serializer = RAGAskSerializer(
+            data={
+                "question": "Which clients need follow up?",
+                "limit": 11,
+            }
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("limit", serializer.errors)
+
+
+class RAGChatbotServiceTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="rag-user", password="test")
+
+    @override_settings(RAG_CONTEXT_MAX_CHARS=120)
+    def test_context_builder_truncates_to_budget(self):
+        context = build_context_block(
+            [
+                {
+                    "title": "Long Client",
+                    "source_type": "client",
+                    "source_id": 1,
+                    "chunk_index": 0,
+                    "similarity": 0.9,
+                    "content": "x" * 500,
+                }
+            ]
+        )
+
+        self.assertLessEqual(len(context), 123)
+        self.assertIn("[Source 1]", context)
+
+    def test_no_indexed_documents_saves_messages_without_sources(self):
+        result = ask_rag_chatbot(
+            user=self.user,
+            question="What should I do next?",
+            source_types=["client"],
+            limit=5,
+        )
+
+        self.assertEqual(result["answer_data"]["confidence"], "low")
+        self.assertIn("No indexed Deal IQ context", result["answer_data"]["answer"])
+        self.assertEqual(RAGChatMessage.objects.count(), 2)
+        self.assertEqual(RAGChatSource.objects.count(), 0)
+
+    @patch("app.apis.rag_chatbot.services.generate_rag_answer")
+    @patch("app.apis.rag_chatbot.services.retrieve_context_for_question")
+    def test_ask_saves_session_messages_and_sources(self, mock_retrieve, mock_answer):
+        semantic_document = SemanticDocument.objects.create(
+            source_type="client",
+            source_id=10,
+            chunk_index=0,
+            title="Acme",
+            content="Client: Acme\nStatus: Retention Risk",
+            content_hash="hash-rag-test",
+            embedding=[0.0] * 768,
+            embedding_model="gemini-embedding-001",
+            metadata={"url": "/clients/?q=Acme"},
+        )
+        mock_retrieve.return_value = {
+            "documents": [
+                {
+                    "semantic_document_id": semantic_document.id,
+                    "title": "Acme",
+                    "source_type": "client",
+                    "source_id": 10,
+                    "chunk_index": 0,
+                    "content": "Client: Acme\nStatus: Retention Risk",
+                    "similarity": 0.91,
+                    "preview": "Client: Acme Status: Retention Risk",
+                    "metadata": {"url": "/clients/?q=Acme"},
+                    "url": "/clients/?q=Acme",
+                }
+            ],
+            "usage": {"input_tokens": 7, "total_tokens": 7},
+            "warning": None,
+        }
+        mock_answer.return_value = {
+            "answer": "Acme is marked as retention risk. Follow up with a renewal plan.",
+            "confidence": "high",
+            "used_sources": [{"source_number": 1, "reason": "Client status"}],
+            "suggested_follow_up_questions": ["What deals are open for Acme?"],
+        }
+
+        result = ask_rag_chatbot(
+            user=self.user,
+            question="Which clients have retention risk?",
+            source_types=["client"],
+            limit=5,
+        )
+
+        self.assertEqual(result["answer_data"]["confidence"], "high")
+        self.assertEqual(RAGChatMessage.objects.count(), 2)
+        self.assertEqual(RAGChatSource.objects.count(), 1)
+        source = RAGChatSource.objects.get()
+        self.assertEqual(source.semantic_document, semantic_document)
+        self.assertEqual(source.source_type, "client")

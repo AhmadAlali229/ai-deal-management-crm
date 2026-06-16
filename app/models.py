@@ -720,6 +720,76 @@ class SemanticDocument(models.Model):
         return f"{self.get_source_type_display()} {self.source_id} - {self.title}"
 
 
+class RAGChatSession(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="rag_chat_sessions"
+    )
+    title = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"{self.user.username} - {self.title}"
+
+
+class RAGChatMessage(models.Model):
+    ROLE_CHOICES = [
+        ("user", "User"),
+        ("assistant", "Assistant"),
+        ("system", "System"),
+    ]
+
+    session = models.ForeignKey(
+        RAGChatSession,
+        on_delete=models.CASCADE,
+        related_name="messages"
+    )
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES)
+    content = models.TextField()
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.session.title} - {self.role}"
+
+
+class RAGChatSource(models.Model):
+    message = models.ForeignKey(
+        RAGChatMessage,
+        on_delete=models.CASCADE,
+        related_name="sources"
+    )
+    semantic_document = models.ForeignKey(
+        SemanticDocument,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="rag_chat_sources"
+    )
+    source_type = models.CharField(max_length=50, db_index=True)
+    source_id = models.PositiveIntegerField(db_index=True)
+    chunk_index = models.PositiveIntegerField(default=0)
+    title = models.CharField(max_length=255)
+    similarity = models.FloatField(blank=True, null=True)
+    preview = models.TextField(blank=True, null=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-similarity", "created_at"]
+
+    def __str__(self):
+        return f"{self.source_type} {self.source_id} - {self.title}"
+
+
 class UserPermission(models.Model):
     PERMISSION_CHOICES = [
         ("view_clients", "View Clients"),

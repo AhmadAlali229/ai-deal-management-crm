@@ -294,3 +294,7 @@ class MeetingIntelligencePageView(LoginRequiredMixin, TemplateView):
             }
         )
         return context
+
+
+class RAGChatbotPageView(LoginRequiredMixin, TemplateView):
+    template_name = "services/rag_chatbot/rag_chatbot.html"

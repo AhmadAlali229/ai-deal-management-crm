@@ -337,7 +337,24 @@ def serialize_search_result(document):
     }
 
 
-def search_semantic_documents(query, source_types=None, limit=5):
+def serialize_retrieved_document(document):
+    similarity = get_similarity(document.distance)
+
+    return {
+        "semantic_document_id": document.id,
+        "title": document.title,
+        "source_type": document.source_type,
+        "source_id": document.source_id,
+        "chunk_index": document.chunk_index,
+        "content": document.content,
+        "similarity": round(similarity, 4) if similarity is not None else None,
+        "preview": get_preview(document.content),
+        "metadata": document.metadata,
+        "url": document.metadata.get("url"),
+    }
+
+
+def retrieve_semantic_documents(query, source_types=None, limit=5):
     query = (query or "").strip()
 
     if not query:
@@ -361,9 +378,9 @@ def search_semantic_documents(query, source_types=None, limit=5):
 
     if not queryset.exists():
         return {
-            "results": [],
+            "documents": [],
             "usage": {},
-            "warning": "No semantic documents are indexed yet. Run reindex first.",
+            "warning": "No indexed Deal IQ context found. Please run semantic indexing first.",
         }
 
     embedding, usage = generate_embedding(query, task_type="RETRIEVAL_QUERY")
@@ -373,7 +390,36 @@ def search_semantic_documents(query, source_types=None, limit=5):
     )
 
     return {
-        "results": [serialize_search_result(document) for document in documents],
+        "documents": [serialize_retrieved_document(document) for document in documents],
         "usage": usage,
         "warning": None,
+    }
+
+
+def search_semantic_documents(query, source_types=None, limit=5):
+    retrieval = retrieve_semantic_documents(
+        query=query,
+        source_types=source_types,
+        limit=limit,
+    )
+
+    return {
+        "results": [
+            {
+                "title": document["title"],
+                "source_type": document["source_type"],
+                "source_id": document["source_id"],
+                "similarity": document["similarity"],
+                "preview": document["preview"],
+                "metadata": document["metadata"],
+                "url": document["url"],
+            }
+            for document in retrieval["documents"]
+        ],
+        "usage": retrieval["usage"],
+        "warning": (
+            "No semantic documents are indexed yet. Run reindex first."
+            if retrieval.get("warning")
+            else None
+        ),
     }
