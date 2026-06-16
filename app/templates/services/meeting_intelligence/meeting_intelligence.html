@@ -1,0 +1,105 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Meeting Intelligence | Deal IQ{% endblock %}
+{% block page_title %}Meeting Intelligence{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/meeting_intelligence/meeting_intelligence.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h2>Meeting Intelligence</h2>
+        <p>Upload recorded customer meetings and review saved post-meeting intelligence.</p>
+    </div>
+</section>
+
+<section class="meeting-layout" id="meetingIntelligencePage" data-selected-meeting-id="{{ selected_meeting_id }}">
+    <div>
+        <section class="card">
+            <h3 class="section-title">Upload Recording</h3>
+            <form id="meetingUploadForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="meetingTitle">Title</label>
+                    <input id="meetingTitle" name="title" type="text" required placeholder="Q3 renewal discussion">
+                </div>
+
+                <div class="meeting-form-grid">
+                    <div class="form-group">
+                        <label for="meetingClient">Client</label>
+                        <select id="meetingClient" name="client_id" required>
+                            <option value="">Select client</option>
+                            {% for client in clients %}
+                                <option value="{{ client.id }}">{{ client.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="meetingDeal">Deal</label>
+                        <select id="meetingDeal" name="deal_id">
+                            <option value="">No deal</option>
+                            {% for deal in deals %}
+                                <option value="{{ deal.id }}" data-client-id="{{ deal.client_id }}">{{ deal.name }} - {{ deal.client.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="meeting-form-grid">
+                    <div class="form-group">
+                        <label for="meetingScheduledAt">Meeting Time</label>
+                        <input id="meetingScheduledAt" name="scheduled_at" type="datetime-local">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="meetingRecording">Recording</label>
+                        <input id="meetingRecording" name="recording_file" type="file" accept=".mp4,.mov,.webm,.m4a,.mp3,.wav" required>
+                    </div>
+                </div>
+
+                <div class="button-row">
+                    <button id="uploadMeetingBtn" class="btn primary" type="submit">Upload & Process</button>
+                    <button id="clearMeetingBtn" class="btn secondary" type="button">Clear</button>
+                </div>
+            </form>
+
+            <div id="meetingError" class="error-message" style="display: none;"></div>
+            <div id="meetingSuccess" class="success-message" style="display: none;"></div>
+        </section>
+
+        <section class="card">
+            <div class="meeting-section-header">
+                <h3 class="section-title">Saved Meetings</h3>
+                <button id="refreshMeetingsBtn" class="btn secondary" type="button">Refresh</button>
+            </div>
+            <div id="meetingHistory" class="meeting-history">
+                {% for meeting in saved_meetings %}
+                    <button class="meeting-history-item" type="button" data-meeting-id="{{ meeting.id }}">
+                        <strong>{{ meeting.title }}</strong>
+                        <span>{{ meeting.client.name }}{% if meeting.deal %} / {{ meeting.deal.name }}{% endif %}</span>
+                        <small class="pill {{ meeting.processing_status }}">{{ meeting.get_processing_status_display }}</small>
+                    </button>
+                {% empty %}
+                    <p class="empty-state">No saved meetings yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="card meeting-detail-card">
+        <div id="meetingDetail">
+            <div class="empty-meeting-detail">
+                <h3>No meeting selected</h3>
+                <p>Upload a recording or select a saved meeting.</p>
+            </div>
+        </div>
+    </section>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/meeting_intelligence/meeting_intelligence.js' %}"></script>
+{% endblock %}

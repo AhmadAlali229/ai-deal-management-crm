@@ -3,6 +3,7 @@ SUPPORTED_SOURCE_TYPES = [
     "deal",
     "proposal",
     "lead_company",
+    "meeting",
 ]
 
 SEARCH_FEATURE_NAME = "semantic_search"

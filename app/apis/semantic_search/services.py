@@ -5,7 +5,7 @@ from django.conf import settings
 from django.utils import timezone
 from pgvector.django import CosineDistance
 
-from app.models import Client, Deal, LeadCompany, Proposal, SemanticDocument
+from app.models import Client, Deal, LeadCompany, Meeting, Proposal, SemanticDocument
 
 from .constants import SUPPORTED_SOURCE_TYPES
 from .embedding_client import generate_embedding
@@ -128,6 +128,32 @@ def build_lead_company_document(company):
     return title, content, metadata
 
 
+def build_meeting_document(meeting):
+    title = meeting.title
+    content = join_labeled_parts(
+        [
+            ("Meeting", meeting.title),
+            ("Client", meeting.client.name),
+            ("Deal", meeting.deal.name if meeting.deal else None),
+            ("Scheduled at", meeting.scheduled_at),
+            ("Transcript", meeting.transcript),
+            ("Post-meeting summary", meeting.post_meeting_summary),
+            ("Action items", meeting.action_items),
+            ("Follow-up email draft", meeting.follow_up_email_draft),
+            ("Client context summary", meeting.client_context_summary),
+        ]
+    )
+    metadata = {
+        "meeting_id": meeting.id,
+        "client_id": meeting.client_id,
+        "client_name": meeting.client.name,
+        "deal_id": meeting.deal_id,
+        "deal_name": meeting.deal.name if meeting.deal else None,
+        "url": f"/meeting-intelligence/?meeting_id={meeting.id}",
+    }
+    return title, content, metadata
+
+
 SOURCE_CONFIG = {
     "client": {
         "model": Client,
@@ -148,6 +174,11 @@ SOURCE_CONFIG = {
         "model": LeadCompany,
         "queryset": lambda: LeadCompany.objects.all(),
         "builder": build_lead_company_document,
+    },
+    "meeting": {
+        "model": Meeting,
+        "queryset": lambda: Meeting.objects.select_related("client", "deal"),
+        "builder": build_meeting_document,
     },
 }
 
@@ -232,6 +263,10 @@ def index_lead_company(company):
     return index_source_object("lead_company", company)
 
 
+def index_meeting(meeting):
+    return index_source_object("meeting", meeting)
+
+
 def reindex_source(source_type, source_id):
     obj = get_source_object(source_type, source_id)
     return index_source_object(source_type, obj)
@@ -302,7 +337,24 @@ def serialize_search_result(document):
     }
 
 
-def search_semantic_documents(query, source_types=None, limit=5):
+def serialize_retrieved_document(document):
+    similarity = get_similarity(document.distance)
+
+    return {
+        "semantic_document_id": document.id,
+        "title": document.title,
+        "source_type": document.source_type,
+        "source_id": document.source_id,
+        "chunk_index": document.chunk_index,
+        "content": document.content,
+        "similarity": round(similarity, 4) if similarity is not None else None,
+        "preview": get_preview(document.content),
+        "metadata": document.metadata,
+        "url": document.metadata.get("url"),
+    }
+
+
+def retrieve_semantic_documents(query, source_types=None, limit=5):
     query = (query or "").strip()
 
     if not query:
@@ -326,9 +378,9 @@ def search_semantic_documents(query, source_types=None, limit=5):
 
     if not queryset.exists():
         return {
-            "results": [],
+            "documents": [],
             "usage": {},
-            "warning": "No semantic documents are indexed yet. Run reindex first.",
+            "warning": "No indexed Deal IQ context found. Please run semantic indexing first.",
         }
 
     embedding, usage = generate_embedding(query, task_type="RETRIEVAL_QUERY")
@@ -338,7 +390,36 @@ def search_semantic_documents(query, source_types=None, limit=5):
     )
 
     return {
-        "results": [serialize_search_result(document) for document in documents],
+        "documents": [serialize_retrieved_document(document) for document in documents],
         "usage": usage,
         "warning": None,
+    }
+
+
+def search_semantic_documents(query, source_types=None, limit=5):
+    retrieval = retrieve_semantic_documents(
+        query=query,
+        source_types=source_types,
+        limit=limit,
+    )
+
+    return {
+        "results": [
+            {
+                "title": document["title"],
+                "source_type": document["source_type"],
+                "source_id": document["source_id"],
+                "similarity": document["similarity"],
+                "preview": document["preview"],
+                "metadata": document["metadata"],
+                "url": document["url"],
+            }
+            for document in retrieval["documents"]
+        ],
+        "usage": retrieval["usage"],
+        "warning": (
+            "No semantic documents are indexed yet. Run reindex first."
+            if retrieval.get("warning")
+            else None
+        ),
     }

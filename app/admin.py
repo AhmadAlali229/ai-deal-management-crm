@@ -15,6 +15,9 @@ from .models import (
     Proposal,
     AuditLog,
     APIUsageLog,
+    RAGChatMessage,
+    RAGChatSession,
+    RAGChatSource,
     SemanticDocument,
     UserPermission,
     LeadCompany, 
@@ -241,8 +244,10 @@ class MeetingAdmin(admin.ModelAdmin):
         "title",
         "client",
         "deal",
+        "processing_status",
         "status",
         "scheduled_at",
+        "processed_at",
         "connected_by",
         "created_by",
         "created_at",
@@ -253,21 +258,26 @@ class MeetingAdmin(admin.ModelAdmin):
         "client__name",
         "deal__name",
         "meeting_link",
+        "transcript",
         "pre_meeting_summary",
         "post_meeting_summary",
     )
 
     list_filter = (
         "status",
+        "processing_status",
         "client",
         "scheduled_at",
+        "processed_at",
         "connected_by",
         "created_by",
+        "created_at",
     )
 
     readonly_fields = (
         "created_at",
         "updated_at",
+        "processed_at",
     )
 
     inlines = [MeetingAINoteInline]
@@ -477,6 +487,37 @@ class SemanticDocumentAdmin(admin.ModelAdmin):
         "updated_at",
         "embedded_at",
     )
+
+
+@admin.register(RAGChatSession)
+class RAGChatSessionAdmin(admin.ModelAdmin):
+    list_display = ("title", "user", "created_at", "updated_at")
+    search_fields = ("title", "user__username", "user__email")
+    list_filter = ("created_at", "updated_at")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(RAGChatMessage)
+class RAGChatMessageAdmin(admin.ModelAdmin):
+    list_display = ("session", "role", "created_at")
+    search_fields = ("content", "session__title")
+    list_filter = ("role", "created_at")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(RAGChatSource)
+class RAGChatSourceAdmin(admin.ModelAdmin):
+    list_display = (
+        "message",
+        "source_type",
+        "source_id",
+        "title",
+        "similarity",
+        "created_at",
+    )
+    search_fields = ("title", "preview", "source_type")
+    list_filter = ("source_type", "created_at")
+    readonly_fields = ("created_at",)
 
 
 @admin.register(LeadCompany)

@@ -1,0 +1,89 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}RAG Chatbot | Deal IQ{% endblock %}
+{% block page_title %}RAG Chatbot{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/rag_chatbot/rag_chatbot.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h2>RAG Chatbot</h2>
+        <p>Ask questions grounded in indexed Deal IQ data.</p>
+    </div>
+</section>
+
+<section class="rag-layout">
+    <aside class="card rag-sidebar">
+        <div class="rag-sidebar-header">
+            <h3 class="section-title">Sessions</h3>
+            <button id="newRagSessionBtn" class="btn secondary" type="button">New</button>
+        </div>
+        <div id="ragSessions" class="rag-session-list">
+            <p class="empty-state">No saved sessions yet.</p>
+        </div>
+    </aside>
+
+    <section class="card rag-chat-card">
+        <div class="rag-controls">
+            <div class="rag-source-filters">
+                <label class="rag-check">
+                    <input type="checkbox" name="ragSourceType" value="client" checked>
+                    <span>Clients</span>
+                </label>
+                <label class="rag-check">
+                    <input type="checkbox" name="ragSourceType" value="deal" checked>
+                    <span>Deals</span>
+                </label>
+                <label class="rag-check">
+                    <input type="checkbox" name="ragSourceType" value="proposal" checked>
+                    <span>Proposals</span>
+                </label>
+                <label class="rag-check">
+                    <input type="checkbox" name="ragSourceType" value="meeting" checked>
+                    <span>Meetings</span>
+                </label>
+                <label class="rag-check">
+                    <input type="checkbox" name="ragSourceType" value="lead_company" checked>
+                    <span>Leads</span>
+                </label>
+            </div>
+            <div class="form-group rag-limit">
+                <label for="ragLimit">Sources</label>
+                <select id="ragLimit">
+                    <option value="3">3</option>
+                    <option value="5" selected>5</option>
+                    <option value="10">10</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="ragMessages" class="rag-messages">
+            <div class="rag-empty">
+                <h3>No question asked</h3>
+                <p>Ask about clients, deals, proposals, meetings, or discovered leads.</p>
+            </div>
+        </div>
+
+        <form id="ragAskForm" class="rag-ask-form">
+            <div class="form-group">
+                <label for="ragQuestion">Question</label>
+                <textarea id="ragQuestion" rows="3" placeholder="Which clients have retention risk and what should I do next?"></textarea>
+            </div>
+            <div class="button-row">
+                <button id="ragAskBtn" class="btn primary" type="submit">Ask</button>
+                <button id="ragClearBtn" class="btn secondary" type="button">Clear</button>
+            </div>
+            <div id="ragError" class="error-message" style="display: none;"></div>
+            <div id="ragSuccess" class="success-message" style="display: none;"></div>
+        </form>
+    </section>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/rag_chatbot/rag_chatbot.js' %}"></script>
+{% endblock %}
