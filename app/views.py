@@ -298,3 +298,12 @@ class MeetingIntelligencePageView(LoginRequiredMixin, TemplateView):
 
 class RAGChatbotPageView(LoginRequiredMixin, TemplateView):
     template_name = "services/rag_chatbot/rag_chatbot.html"
+
+
+class BusinessCardPageView(LoginRequiredMixin, TemplateView):
+    template_name = "services/business_card/business_card.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["clients"] = Client.objects.order_by("name")
+        return context
