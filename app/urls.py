@@ -3,6 +3,7 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 
 from app.views import (
+    BusinessCardPageView,
     ClientsPageView,
     deep_health_check_view,
     DirectPasswordResetView,
@@ -31,10 +32,12 @@ urlpatterns = [
     path("v1/semantic-search/", include("app.apis.semantic_search.urls")),
     path("v1/meeting-intelligence/", include("app.apis.meeting_intelligence.urls")),
     path("v1/rag-chatbot/", include("app.apis.rag_chatbot.urls")),
+    path("v1/business-card/", include("app.apis.business_card.urls")),
     path("email-generator/", EmailGeneratorPageView.as_view(), name="email-generator-page"),
     path("proposal-generator/", ProposalGeneratorPageView.as_view(), name="proposal-generator-page"),
     path("lead-discovery/", LeadDiscoveryPageView.as_view(), name="lead-discovery-page"),
     path("semantic-search/", SemanticSearchPageView.as_view(), name="semantic-search-page"),
     path("meeting-intelligence/", MeetingIntelligencePageView.as_view(), name="meeting-intelligence-page"),
     path("rag-chatbot/", RAGChatbotPageView.as_view(), name="rag-chatbot-page"),
+    path("business-card/", BusinessCardPageView.as_view(), name="business-card-page"),
 ]

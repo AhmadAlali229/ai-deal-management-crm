@@ -29,6 +29,7 @@
                 <a href="{% url 'meeting-intelligence-page' %}" class="{% if request.resolver_match.url_name == 'meeting-intelligence-page' %}active{% endif %}">Meetings</a>
                 <a href="{% url 'email-generator-page' %}" class="{% if request.resolver_match.url_name == 'email-generator-page' %}active{% endif %}">AI Email</a>
                 <a href="{% url 'proposal-generator-page' %}" class="{% if request.resolver_match.url_name == 'proposal-generator-page' %}active{% endif %}">Proposal</a>
+                <a href="{% url 'business-card-page' %}" class="{% if request.resolver_match.url_name == 'business-card-page' %}active{% endif %}">Card Scanner</a>
                 <a href="/admin/">Admin</a>
             </nav>
         </aside>
