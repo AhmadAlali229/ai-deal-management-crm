@@ -40,9 +40,15 @@
                 </div>
 
                 <input type="hidden" name="next" value="{{ next }}">
-                <button class="btn primary" type="submit" style="width: 100%; justify-content: center; padding: 13px 16px;">
-                    Login
-                </button>
+
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn primary" type="submit" style="flex: 1; justify-content: center; padding: 13px 16px;">
+                        Login
+                    </button>
+                    <a href="{% url 'signup' %}" class="btn" style="flex: 1; justify-content: center; padding: 13px 16px; background: #ffffff; color: var(--green); border: 1px solid var(--green);">
+                        Sign Up
+                    </a>
+                </div>
             </form>
 
             <div style="display: flex; align-items: center; gap: 10px; margin: 18px 0; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase;">

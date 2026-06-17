@@ -1,0 +1,64 @@
+{% extends "base/base.html" %}
+
+{% block title %}Profile Settings | Deal IQ{% endblock %}
+{% block page_title %}Profile Settings{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>Profile Settings</h2>
+        <p>Manage your account information and security preferences.</p>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="success-message" style="margin-bottom: 18px;">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="grid2" style="max-width: 900px;">
+
+    <!-- Account Card -->
+    <div class="card" style="margin-bottom: 0;">
+        <div class="section-title">Account</div>
+
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" value="{{ request.user.username }}" disabled style="background: var(--bg); color: var(--muted); cursor: default;">
+            <p class="helper-text">Username cannot be changed.</p>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="{{ form.email.id_for_label }}">Email address</label>
+                {{ form.email }}
+                {% if form.email.errors %}
+                    <div class="error-message" style="display: block; margin-top: 8px;">{{ form.email.errors|striptags }}</div>
+                {% endif %}
+                <p class="helper-text">Used for password reset emails.</p>
+            </div>
+            <button class="btn primary" type="submit">Save changes</button>
+        </form>
+    </div>
+
+    <!-- Security Card -->
+    <div class="card" style="margin-bottom: 0;">
+        <div class="section-title">Security</div>
+
+        <div style="margin-bottom: 22px;">
+            <p style="margin: 0 0 6px; font-weight: 700; font-size: 13px;">Password</p>
+            <p style="margin: 0 0 16px; color: var(--mid); line-height: 1.5;">Change your password to keep your account secure. You'll need to enter your current password to confirm.</p>
+            <a href="{% url 'password_change' %}" class="btn secondary">Change password</a>
+        </div>
+
+        <div style="border-top: 1px solid var(--line); padding-top: 20px;">
+            <p style="margin: 0 0 6px; font-weight: 700; font-size: 13px;">Forgot your password?</p>
+            <p style="margin: 0 0 16px; color: var(--mid); line-height: 1.5;">If you've forgotten your current password, request a reset link via email instead.</p>
+            <a href="{% url 'password_reset' %}" class="btn secondary">Send reset link</a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

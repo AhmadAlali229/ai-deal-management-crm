@@ -1,101 +1,396 @@
 {% extends "base/base.html" %}
+{% load static %}
 
 {% block title %}Clients | Deal IQ{% endblock %}
 {% block page_title %}Clients{% endblock %}
 
+{% block extra_css %}
+<style>
+/* ── Clients page extras ─────────────────────────────────────────────── */
+.modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,25,20,.48);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; padding: 16px;
+    animation: fadeIn .15s ease;
+}
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+.modal-box {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 28px 70px rgba(20,40,34,.2);
+    width: min(580px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 28px;
+    animation: slideUp .18s ease;
+}
+@keyframes slideUp {
+    from{transform:translateY(10px);opacity:.6}
+    to{transform:translateY(0);opacity:1}
+}
+
+.modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 22px;
+}
+.modal-header h3 { margin:0; font-size:17px; font-weight:800; }
+
+.modal-close-btn {
+    width:30px; height:30px; border-radius:8px;
+    border:1px solid var(--line); background:#fff;
+    color:var(--mid); font-size:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; padding:0;
+}
+.modal-close-btn:hover { background:var(--bg); }
+
+.modal-footer {
+    display:flex; justify-content:flex-end; gap:10px;
+    margin-top:20px; padding-top:16px; border-top:1px solid var(--line);
+}
+
+.form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.section-divider {
+    font-size:11px; font-weight:800; color:var(--muted);
+    text-transform:uppercase; letter-spacing:.05em;
+    margin: 18px 0 12px;
+    display: flex; align-items: center; gap: 10px;
+}
+.section-divider::after {
+    content:""; flex:1; height:1px; background:var(--line);
+}
+
+.cl-toast {
+    position:fixed; bottom:24px; right:24px; z-index:9999;
+    padding:11px 18px; border-radius:10px; font-size:13px;
+    font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.14);
+    transform:translateY(10px); opacity:0;
+    transition:transform .22s ease, opacity .22s ease;
+    font-family:inherit;
+}
+.cl-toast.show{transform:translateY(0);opacity:1}
+.cl-toast.success{background:#1a7a55;color:#fff}
+.cl-toast.error  {background:#a83226;color:#fff}
+
+@media(max-width:640px){
+    .form-row-2{grid-template-columns:1fr}
+}
+</style>
+{% endblock %}
+
 {% block content %}
+
+<!-- ── Page heading ─────────────────────────────────────────────────── -->
 <section class="page-heading">
     <div>
         <h2>Clients</h2>
         <p>Actual client records from the database with direct AI actions.</p>
     </div>
+    <button id="openNewClientBtn" class="btn primary">+ New Client</button>
 </section>
 
+<!-- ── Filter & search ──────────────────────────────────────────────── -->
 <section class="card">
     <form method="get" class="page-tools">
-        <input type="search" name="q" value="{{ search_query }}" placeholder="Search clients, industry, segment, location">
+        <input type="search" name="q" value="{{ search_query }}"
+               placeholder="Search clients, industry, segment, location">
         <select name="status">
             <option value="">All statuses</option>
             {% for value, label in status_choices %}
-                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
         <select name="industry">
             <option value="">All industries</option>
             {% for industry in industry_choices %}
-                <option value="{{ industry }}" {% if industry_filter == industry %}selected{% endif %}>{{ industry }}</option>
+            <option value="{{ industry }}" {% if industry_filter == industry %}selected{% endif %}>{{ industry }}</option>
             {% endfor %}
         </select>
         <button class="btn primary" type="submit">Filter</button>
         <a class="btn secondary" href="{% url 'clients' %}">Reset</a>
     </form>
 
+    <!-- ── Clients table ──────────────────────────────────────────── -->
     {% if clients %}
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Client</th>
-                    <th>Status</th>
-                    <th>Contact</th>
-                    <th>Location</th>
-                    <th>Health</th>
-                    <th>Deals</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for client in clients %}
-                    {% with contact=client.contacts.first %}
-                    <tr>
-                        <td>
-                            <strong>{{ client.name }}</strong><br>
-                            <span class="helper-text">{{ client.industry|default:"No industry" }} / {{ client.segment|default:"No segment" }}</span>
-                        </td>
-                        <td><span class="pill {{ client.status }}">{{ client.get_status_display }}</span></td>
-                        <td>
-                            {% if contact %}
-                                <strong>{{ contact.name }}</strong><br>
-                                <span class="helper-text">{{ contact.email|default:contact.title|default:"No contact detail" }}</span>
-                            {% else %}
-                                <span class="empty-state">No contacts</span>
-                            {% endif %}
-                        </td>
-                        <td>{{ client.city|default:"-" }}{% if client.country %}, {{ client.country }}{% endif %}</td>
-                        <td>
-                            {% if client.health %}
-                                <span class="pill low">{{ client.health.health_score }}</span>
-                            {% else %}
-                                <span class="empty-state">No score</span>
-                            {% endif %}
-                        </td>
-                        <td>{{ client.deals.count }}</td>
-                        <td>
-                            <div class="action-grid">
-                                <a class="btn ai-button" href="{% url 'email-generator-page' %}?client_id={{ client.id }}">AI Email</a>
-                                <a class="btn secondary" href="{% url 'proposal-generator-page' %}?client_id={{ client.id }}">Proposal</a>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endwith %}
-                {% endfor %}
-            </tbody>
-        </table>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Client</th>
+                <th>Status</th>
+                <th>Contact</th>
+                <th>Location</th>
+                <th>Health</th>
+                <th>Deals</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for client in clients %}
+            {% with contact=client.contacts.first %}
+            <tr>
+                <td>
+                    <strong>{{ client.name }}</strong><br>
+                    <span class="helper-text">
+                        {{ client.industry|default:"No industry" }} / {{ client.segment|default:"No segment" }}
+                    </span>
+                </td>
+                <td><span class="pill {{ client.status }}">{{ client.get_status_display }}</span></td>
+                <td>
+                    {% if contact %}
+                        <strong>{{ contact.name }}</strong><br>
+                        <span class="helper-text">
+                            {{ contact.email|default:contact.title|default:"No contact detail" }}
+                        </span>
+                    {% else %}
+                        <span class="empty-state">No contacts</span>
+                    {% endif %}
+                </td>
+                <td>{{ client.city|default:"-" }}{% if client.country %}, {{ client.country }}{% endif %}</td>
+                <td>
+                    {% if client.health %}
+                        <span class="pill low">{{ client.health.health_score }}</span>
+                    {% else %}
+                        <span class="empty-state">—</span>
+                    {% endif %}
+                </td>
+                <td>{{ client.deals.count }}</td>
+                <td>
+                    <div class="action-grid">
+                        <a class="btn ai-button"  href="{% url 'email-generator-page' %}?client_id={{ client.id }}">AI Email</a>
+                        <a class="btn secondary"  href="{% url 'proposal-generator-page' %}?client_id={{ client.id }}">Proposal</a>
+                    </div>
+                </td>
+            </tr>
+            {% endwith %}
+            {% endfor %}
+        </tbody>
+    </table>
 
-        {% if is_paginated %}
-            <div class="pagination">
-                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-                <div class="button-row">
-                    {% if page_obj.has_previous %}
-                        <a class="btn secondary" href="?page={{ page_obj.previous_page_number }}&q={{ search_query|urlencode }}&status={{ status_filter|urlencode }}&industry={{ industry_filter|urlencode }}">Previous</a>
-                    {% endif %}
-                    {% if page_obj.has_next %}
-                        <a class="btn secondary" href="?page={{ page_obj.next_page_number }}&q={{ search_query|urlencode }}&status={{ status_filter|urlencode }}&industry={{ industry_filter|urlencode }}">Next</a>
-                    {% endif %}
-                </div>
-            </div>
-        {% endif %}
+    {% if is_paginated %}
+    <div class="pagination">
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <div class="button-row">
+            {% if page_obj.has_previous %}
+            <a class="btn secondary" href="?page={{ page_obj.previous_page_number }}&q={{ search_query|urlencode }}&status={{ status_filter|urlencode }}&industry={{ industry_filter|urlencode }}">Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a class="btn secondary" href="?page={{ page_obj.next_page_number }}&q={{ search_query|urlencode }}&status={{ status_filter|urlencode }}&industry={{ industry_filter|urlencode }}">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
     {% else %}
-        <p class="empty-state">No clients match the current filters.</p>
+    <p class="empty-state">No clients match the current filters.</p>
     {% endif %}
 </section>
+
+<!-- ═══ New Client Modal ══════════════════════════════════════════════════ -->
+<div id="newClientModal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+    <div class="modal-box">
+
+        <div class="modal-header">
+            <h3>New Client</h3>
+            <button id="closeClientModalBtn" class="modal-close-btn" aria-label="Close">✕</button>
+        </div>
+
+        <div id="clientFormError" class="error-message" style="display:none;"></div>
+
+        <form id="newClientForm" novalidate>
+
+            <!-- Client info -->
+            <div class="form-group">
+                <label for="cl_name">Company name <span style="color:var(--red)">*</span></label>
+                <input type="text" id="cl_name" placeholder="e.g. Acme Corp" required>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="cl_industry">Industry</label>
+                    <input type="text" id="cl_industry" placeholder="e.g. Technology">
+                </div>
+                <div class="form-group">
+                    <label for="cl_segment">Segment</label>
+                    <input type="text" id="cl_segment" placeholder="e.g. Enterprise">
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="cl_status">Status</label>
+                    <select id="cl_status">
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if value == "active" %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="cl_website">Website</label>
+                    <input type="url" id="cl_website" placeholder="https://example.com">
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="cl_country">Country</label>
+                    <input type="text" id="cl_country" placeholder="e.g. Saudi Arabia">
+                </div>
+                <div class="form-group">
+                    <label for="cl_city">City</label>
+                    <input type="text" id="cl_city" placeholder="e.g. Riyadh">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="cl_profile">Company profile <span class="helper-text">(optional overview)</span></label>
+                <textarea id="cl_profile" rows="2" placeholder="Short description of the company, background, key notes…"></textarea>
+            </div>
+
+            <!-- First contact (optional) -->
+            <div class="section-divider">First Contact <span class="helper-text" style="text-transform:none;font-weight:600;">(optional)</span></div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="cl_contact_name">Contact name</label>
+                    <input type="text" id="cl_contact_name" placeholder="e.g. Sarah Alomari">
+                </div>
+                <div class="form-group">
+                    <label for="cl_contact_title">Title / Role</label>
+                    <input type="text" id="cl_contact_title" placeholder="e.g. CEO">
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="cl_contact_email">Email</label>
+                    <input type="email" id="cl_contact_email" placeholder="sarah@acmecorp.com">
+                </div>
+                <div class="form-group">
+                    <label for="cl_contact_phone">Phone</label>
+                    <input type="text" id="cl_contact_phone" placeholder="+966 5x xxx xxxx">
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" id="cancelClientBtn" class="btn secondary">Cancel</button>
+                <button type="submit" id="saveClientBtn" class="btn primary">Create Client</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const modal        = document.getElementById("newClientModal");
+    const openBtn      = document.getElementById("openNewClientBtn");
+    const closeBtn     = document.getElementById("closeClientModalBtn");
+    const cancelBtn    = document.getElementById("cancelClientBtn");
+    const form         = document.getElementById("newClientForm");
+    const saveBtn      = document.getElementById("saveClientBtn");
+    const formError    = document.getElementById("clientFormError");
+
+    function getCsrf() {
+        const m = document.querySelector('meta[name="csrf-token"]');
+        return m ? m.content : "";
+    }
+
+    function openModal() {
+        form.reset();
+        formError.style.display = "none";
+        modal.style.display = "flex";
+        document.getElementById("cl_name").focus();
+    }
+
+    function closeModal() {
+        modal.style.display = "none";
+    }
+
+    function showError(msg) {
+        const text = typeof msg === "object" ? Object.values(msg).flat().join(" | ") : msg;
+        formError.textContent = text;
+        formError.style.display = "block";
+    }
+
+    function showToast(msg, type) {
+        const t = document.createElement("div");
+        t.className = "cl-toast " + type;
+        t.textContent = msg;
+        document.body.appendChild(t);
+        requestAnimationFrame(() => t.classList.add("show"));
+        setTimeout(() => {
+            t.classList.remove("show");
+            setTimeout(() => t.remove(), 300);
+        }, 3000);
+    }
+
+    openBtn.addEventListener("click", openModal);
+    closeBtn.addEventListener("click", closeModal);
+    cancelBtn.addEventListener("click", closeModal);
+    modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+    form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        formError.style.display = "none";
+
+        const name = document.getElementById("cl_name").value.trim();
+        if (!name) { showError("Company name is required."); return; }
+
+        const payload = {
+            name,
+            industry:      document.getElementById("cl_industry").value.trim()      || null,
+            segment:       document.getElementById("cl_segment").value.trim()       || null,
+            status:        document.getElementById("cl_status").value,
+            website:       document.getElementById("cl_website").value.trim()       || null,
+            country:       document.getElementById("cl_country").value.trim()       || null,
+            city:          document.getElementById("cl_city").value.trim()          || null,
+            main_profile:  document.getElementById("cl_profile").value.trim()       || null,
+            contact_name:  document.getElementById("cl_contact_name").value.trim()  || null,
+            contact_title: document.getElementById("cl_contact_title").value.trim() || null,
+            contact_email: document.getElementById("cl_contact_email").value.trim() || null,
+            contact_phone: document.getElementById("cl_contact_phone").value.trim() || null,
+        };
+
+        saveBtn.disabled    = true;
+        saveBtn.textContent = "Creating…";
+
+        try {
+            const resp = await fetch("/api/v1/clients/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCsrf(),
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await resp.json();
+
+            if (!resp.ok) {
+                showError(data.message || "Failed to create client.");
+                return;
+            }
+
+            closeModal();
+            showToast("Client \"" + data.client.name + "\" created successfully.", "success");
+            // Reload page so the new client appears in the table
+            setTimeout(() => window.location.reload(), 900);
+
+        } catch (err) {
+            showError("Network error — please try again.");
+        } finally {
+            saveBtn.disabled    = false;
+            saveBtn.textContent = "Create Client";
+        }
+    });
+})();
+</script>
 {% endblock %}

@@ -36,6 +36,9 @@ class Client(models.Model):
     country = models.CharField(max_length=100, blank=True, null=True)
     city = models.CharField(max_length=100, blank=True, null=True)
 
+    last_activity_date = models.DateTimeField(blank=True, null=True)
+    next_activity_date = models.DateTimeField(blank=True, null=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -58,6 +61,9 @@ class Contact(models.Model):
     is_decision_maker = models.BooleanField(default=False)
 
     notes = models.TextField(blank=True, null=True)
+
+    last_activity_date = models.DateTimeField(blank=True, null=True)
+    next_activity_date = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         ordering = ["client", "name"]
@@ -105,6 +111,9 @@ class Deal(models.Model):
     outside_signal = models.CharField(max_length=255, blank=True, null=True)
     expected_close_date = models.DateField(blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
+
+    last_activity_date = models.DateTimeField(blank=True, null=True)
+    next_activity_date = models.DateTimeField(blank=True, null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -964,3 +973,119 @@ class LeadPerson(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.company.company_name}"
+
+
+# ─── Activity Feature ────────────────────────────────────────────────────────
+
+class ActivityType(models.Model):
+    name = models.CharField(max_length=100)
+    icon = models.CharField(max_length=50, blank=True, null=True)
+    color = models.CharField(max_length=20, blank=True, null=True)
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="custom_activity_types",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("name", "created_by")
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.created_by.username})"
+
+
+class Activity(models.Model):
+    TYPE_CHOICES = [
+        ("call", "Call"),
+        ("meeting", "Meeting"),
+        ("task", "Task"),
+        ("deadline", "Deadline"),
+        ("email", "Email"),
+        ("lunch", "Lunch"),
+        ("custom", "Custom"),
+    ]
+
+    STATUS_CHOICES = [
+        ("scheduled", "Scheduled"),
+        ("done", "Done"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    title = models.CharField(max_length=255)
+    type = models.CharField(max_length=50, choices=TYPE_CHOICES)
+    type_label = models.CharField(max_length=100, blank=True, null=True)
+    status = models.CharField(max_length=50, choices=STATUS_CHOICES, default="scheduled")
+
+    due_date = models.DateTimeField()
+    duration_minutes = models.PositiveIntegerField(default=30)
+    is_busy = models.BooleanField(default=False)
+
+    note = models.TextField(blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+    location = models.CharField(max_length=255, blank=True, null=True)
+
+    owner = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="owned_activities",
+    )
+
+    marked_done_at = models.DateTimeField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["due_date"]
+
+    def __str__(self):
+        return f"{self.title} ({self.type}) - {self.status}"
+
+
+class ActivityLink(models.Model):
+    LINKED_TYPE_CHOICES = [
+        ("deal", "Deal"),
+        ("contact", "Contact"),
+        ("organization", "Organization"),
+        ("lead", "Lead"),
+    ]
+
+    activity = models.ForeignKey(
+        Activity,
+        on_delete=models.CASCADE,
+        related_name="links",
+    )
+    linked_type = models.CharField(max_length=50, choices=LINKED_TYPE_CHOICES)
+    linked_id = models.PositiveIntegerField()
+
+    class Meta:
+        unique_together = ("activity", "linked_type", "linked_id")
+        indexes = [
+            models.Index(fields=["linked_type", "linked_id"]),
+        ]
+
+    def __str__(self):
+        return f"Activity {self.activity_id} → {self.linked_type}:{self.linked_id}"
+
+
+class ActivityGuest(models.Model):
+    activity = models.ForeignKey(
+        Activity,
+        on_delete=models.CASCADE,
+        related_name="guests",
+    )
+    email = models.EmailField()
+    name = models.CharField(max_length=255, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("activity", "email")
+        ordering = ["email"]
+
+    def __str__(self):
+        return f"{self.email} → Activity {self.activity_id}"

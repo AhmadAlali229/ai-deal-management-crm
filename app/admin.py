@@ -1,29 +1,33 @@
 from django.contrib import admin
 from .models import (
-    UserProfile,
+    Activity,
+    ActivityGuest,
+    ActivityLink,
+    ActivityType,
+    APIUsageLog,
+    AuditLog,
     Client,
-    Contact,
-    Product,
-    Deal,
     ClientHealth,
+    Contact,
+    Deal,
     EmailDraft,
     EmailReadinessCheck,
-    EngagementAlert,
     EngagementAction,
+    EngagementAlert,
+    LeadCompany,
+    LeadCompanyContactStatus,
+    LeadPerson,
+    LeadSource,
     Meeting,
     MeetingAINote,
+    Product,
     Proposal,
-    AuditLog,
-    APIUsageLog,
     RAGChatMessage,
     RAGChatSession,
     RAGChatSource,
     SemanticDocument,
     UserPermission,
-    LeadCompany, 
-    LeadCompanyContactStatus,
-    LeadPerson, 
-    LeadSource
+    UserProfile,
 )
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
@@ -608,3 +612,56 @@ class LeadCompanyContactStatusAdmin(admin.ModelAdmin):
         "contacted_at",
         "updated_at",
     )
+
+
+# ─── Activity Feature ─────────────────────────────────────────────────────────
+
+class ActivityLinkInline(admin.TabularInline):
+    model = ActivityLink
+    extra = 1
+
+
+class ActivityGuestInline(admin.TabularInline):
+    model = ActivityGuest
+    extra = 1
+
+
+@admin.register(Activity)
+class ActivityAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "type",
+        "status",
+        "due_date",
+        "duration_minutes",
+        "is_busy",
+        "owner",
+        "marked_done_at",
+        "created_at",
+    )
+    list_filter = ("type", "status", "is_busy", "owner", "due_date")
+    search_fields = ("title", "note", "description", "location", "owner__username")
+    readonly_fields = ("marked_done_at", "created_at", "updated_at")
+    inlines = [ActivityLinkInline, ActivityGuestInline]
+
+
+@admin.register(ActivityLink)
+class ActivityLinkAdmin(admin.ModelAdmin):
+    list_display = ("activity", "linked_type", "linked_id")
+    list_filter = ("linked_type",)
+    search_fields = ("activity__title",)
+
+
+@admin.register(ActivityGuest)
+class ActivityGuestAdmin(admin.ModelAdmin):
+    list_display = ("email", "name", "activity", "created_at")
+    search_fields = ("email", "name", "activity__title")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(ActivityType)
+class ActivityTypeAdmin(admin.ModelAdmin):
+    list_display = ("name", "icon", "color", "created_by", "created_at")
+    list_filter = ("created_by",)
+    search_fields = ("name", "created_by__username")
+    readonly_fields = ("created_at", "updated_at")
