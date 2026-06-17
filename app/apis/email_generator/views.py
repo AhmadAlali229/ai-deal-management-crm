@@ -1,6 +1,8 @@
 from rest_framework import status
+from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiExample, extend_schema, inline_serializer
 
 
 from utils.slack import notify_exception
@@ -16,6 +18,42 @@ from .constants import (
 )
 
 
+@extend_schema(
+    tags=["AI Email"],
+    summary="Generate a sales email with Groq",
+    description="AI-backed endpoint. Generates a professional sales email from the user request.",
+    request=inline_serializer(
+        name="EmailGeneratorRequest",
+        fields={
+            "user_request": serializers.CharField(),
+        },
+    ),
+    responses={
+        200: inline_serializer(
+            name="EmailGeneratorResponse",
+            fields={
+                "subject": serializers.CharField(allow_null=True),
+                "email_content": serializers.CharField(allow_null=True),
+                "contact_email": serializers.EmailField(allow_null=True),
+            },
+        ),
+        400: inline_serializer(
+            name="EmailGeneratorBadRequest",
+            fields={
+                "subject": serializers.CharField(allow_null=True),
+                "email_content": serializers.CharField(allow_null=True),
+                "contact_email": serializers.EmailField(allow_null=True),
+            },
+        ),
+    },
+    examples=[
+        OpenApiExample(
+            "Email request",
+            value={"user_request": "Write a warm follow-up email after a discovery call."},
+            request_only=True,
+        )
+    ],
+)
 @api_view(["POST"])
 def email_generator_api(request):
     user_request = request.data.get("user_request", "")
