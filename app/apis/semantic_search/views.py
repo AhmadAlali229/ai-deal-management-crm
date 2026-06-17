@@ -1,8 +1,10 @@
 from django.conf import settings
+from rest_framework import serializers as drf_serializers
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiExample, extend_schema, inline_serializer
 
 from utils.groq_client import create_api_usage_log
 from utils.slack import notify_exception, send_message_to_slack
@@ -17,6 +19,33 @@ def get_usage_value(usage, key):
     return usage.get(key, 0) if usage else 0
 
 
+@extend_schema(
+    tags=["Semantic AI"],
+    summary="Search indexed Deal IQ data with Gemini embeddings",
+    description="AI-backed endpoint. Embeds the query with Gemini and searches pgvector SemanticDocument rows.",
+    request=SemanticSearchSerializer,
+    responses={
+        200: inline_serializer(
+            name="SemanticSearchAIResponse",
+            fields={
+                "query": drf_serializers.CharField(),
+                "results": drf_serializers.ListField(child=drf_serializers.DictField()),
+                "warning": drf_serializers.CharField(allow_null=True),
+            },
+        )
+    },
+    examples=[
+        OpenApiExample(
+            "Semantic search request",
+            value={
+                "query": "clients with retention risk and expansion opportunity",
+                "source_types": ["client", "deal", "meeting"],
+                "limit": 5,
+            },
+            request_only=True,
+        )
+    ],
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def semantic_search_api(request):
@@ -114,6 +143,30 @@ def semantic_search_api(request):
     )
 
 
+@extend_schema(
+    tags=["Semantic AI"],
+    summary="Index Deal IQ records into Gemini/pgvector semantic search",
+    description="AI-backed endpoint. Generates Gemini embeddings for selected Deal IQ records.",
+    request=SemanticReindexSerializer,
+    responses={
+        200: inline_serializer(
+            name="SemanticReindexAIResponse",
+            fields={
+                "indexed": drf_serializers.IntegerField(),
+                "skipped": drf_serializers.IntegerField(),
+                "failed": drf_serializers.IntegerField(),
+                "errors": drf_serializers.ListField(child=drf_serializers.DictField()),
+            },
+        )
+    },
+    examples=[
+        OpenApiExample(
+            "Reindex request",
+            value={"source_type": "all", "limit": 50},
+            request_only=True,
+        )
+    ],
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def semantic_reindex_api(request):

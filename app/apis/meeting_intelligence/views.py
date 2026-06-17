@@ -1,10 +1,12 @@
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from rest_framework import serializers as drf_serializers
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiExample, extend_schema, inline_serializer
 
 from app.models import Meeting
 from app.tasks import process_meeting_recording_task
@@ -31,6 +33,39 @@ def get_accessible_meeting(user, meeting_id):
     return get_object_or_404(get_accessible_meetings(user), pk=meeting_id)
 
 
+@extend_schema(
+    tags=["Meeting Intelligence AI"],
+    summary="Upload a meeting recording for AI transcription and summary",
+    description=(
+        "AI-backed endpoint. Saves an uploaded recording through Django storage and "
+        "queues Celery processing for Groq transcription and post-meeting summary."
+    ),
+    request=MeetingUploadSerializer,
+    responses={
+        202: inline_serializer(
+            name="MeetingIntelligenceUploadAIResponse",
+            fields={
+                "meeting_id": drf_serializers.IntegerField(),
+                "task_id": drf_serializers.CharField(),
+                "status": drf_serializers.CharField(),
+                "message": drf_serializers.CharField(),
+            },
+        )
+    },
+    examples=[
+        OpenApiExample(
+            "Upload form data",
+            value={
+                "client_id": 1,
+                "deal_id": 2,
+                "title": "Renewal discussion",
+                "scheduled_at": "2026-06-16T10:00:00Z",
+                "recording_file": "<binary mp4/mov/webm/m4a/mp3/wav file>",
+            },
+            request_only=True,
+        )
+    ],
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser])

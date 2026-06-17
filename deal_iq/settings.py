@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     "storages",
     "rest_framework",
+    "drf_spectacular",
     "app",
 ]
 
@@ -162,6 +163,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_RATES": {
     "lead_discovery": "3/day",
     },
@@ -201,3 +203,24 @@ MEETING_TRANSCRIPTION_MODEL = os.getenv("MEETING_TRANSCRIPTION_MODEL") or "whisp
 RAG_CONTEXT_MAX_CHARS = env_int("RAG_CONTEXT_MAX_CHARS", 12000)
 RAG_DEFAULT_LIMIT = env_int("RAG_DEFAULT_LIMIT", 5)
 RAG_MAX_LIMIT = env_int("RAG_MAX_LIMIT", 10)
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Deal IQ AI API",
+    "DESCRIPTION": (
+        "AI-backed Deal IQ endpoints only. Data retrieval, auth, health, "
+        "UI, status, and CRUD-style endpoints are intentionally excluded."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "PREPROCESSING_HOOKS": [
+        "app.apis.schema.filter_ai_endpoints",
+    ],
+    "TAGS": [
+        {"name": "AI Email"},
+        {"name": "Proposal AI"},
+        {"name": "Lead Discovery AI"},
+        {"name": "Semantic AI"},
+        {"name": "Meeting Intelligence AI"},
+        {"name": "RAG Chatbot AI"},
+    ],
+}

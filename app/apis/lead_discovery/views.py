@@ -2,8 +2,10 @@ from celery.result import AsyncResult
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
+from rest_framework import serializers as drf_serializers
 from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiExample, extend_schema, inline_serializer
 
 from app.models import LeadCompany, LeadCompanyContactStatus
 from app.tasks import run_lead_discovery_refresh_task
@@ -47,6 +49,23 @@ def get_matching_companies(product_key, target_market, city=None):
         queryset = queryset.filter(city=city)
 
     return queryset
+
+
+lead_discovery_ai_response_serializer = inline_serializer(
+    name="LeadDiscoveryAIResponse",
+    fields={
+        "task_id": drf_serializers.CharField(required=False),
+        "status": drf_serializers.CharField(required=False),
+        "product_key": drf_serializers.CharField(allow_null=True),
+        "product_name": drf_serializers.CharField(allow_null=True, required=False),
+        "target_market": drf_serializers.CharField(allow_null=True),
+        "source": drf_serializers.CharField(required=False),
+        "warnings": drf_serializers.ListField(
+            child=drf_serializers.CharField(),
+            required=False,
+        ),
+    },
+)
 
 
 @api_view(["GET"])
@@ -103,6 +122,28 @@ def lead_discovery_list_api(request):
     )
 
 
+@extend_schema(
+    tags=["Lead Discovery AI"],
+    summary="Find leads with saved cache or AI/web discovery",
+    description=(
+        "AI-backed endpoint. Returns matching saved leads when available, otherwise "
+        "queues a Tavily/Groq lead discovery refresh task."
+    ),
+    request=LeadDiscoveryRefreshSerializer,
+    responses={200: lead_discovery_ai_response_serializer, 202: lead_discovery_ai_response_serializer},
+    examples=[
+        OpenApiExample(
+            "Find leads request",
+            value={
+                "product_key": "hyrdd",
+                "target_market": "Saudi Arabia",
+                "city": "Riyadh",
+                "max_results": 5,
+            },
+            request_only=True,
+        )
+    ],
+)
 @api_view(["POST"])
 def lead_discovery_find_api(request):
     serializer = LeadDiscoveryRefreshSerializer(data=request.data)
@@ -253,6 +294,23 @@ def lead_discovery_contacted_api(request, company_id):
     )
 
 
+@extend_schema(
+    tags=["Lead Discovery AI"],
+    summary="Generate a Groq sales approach for a discovered lead",
+    description="AI-backed endpoint. Generates a concise deal suggestion for a saved lead company.",
+    request=None,
+    responses={
+        200: inline_serializer(
+            name="LeadDiscoveryDealSuggestionResponse",
+            fields={
+                "recommended_angle": drf_serializers.CharField(allow_null=True),
+                "suggested_product": drf_serializers.CharField(allow_null=True),
+                "tone": drf_serializers.CharField(allow_null=True),
+                "opening_line": drf_serializers.CharField(allow_null=True),
+            },
+        )
+    },
+)
 @api_view(["POST"])
 def lead_discovery_deal_suggestion_api(request, company_id):
     company = get_object_or_404(LeadCompany, pk=company_id)
@@ -275,6 +333,26 @@ def lead_discovery_deal_suggestion_api(request, company_id):
     return Response(suggestion, status=status.HTTP_200_OK)
 
 
+@extend_schema(
+    tags=["Lead Discovery AI"],
+    summary="Queue a Tavily/Groq lead discovery refresh",
+    description="AI-backed endpoint. Starts a background lead discovery refresh using Tavily search and Groq scoring.",
+    request=LeadDiscoveryRefreshSerializer,
+    responses={202: lead_discovery_ai_response_serializer},
+    examples=[
+        OpenApiExample(
+            "Refresh leads request",
+            value={
+                "product_key": "inviews",
+                "target_market": "Saudi Arabia",
+                "city": "Riyadh",
+                "max_results": 5,
+                "include_people": True,
+            },
+            request_only=True,
+        )
+    ],
+)
 @api_view(["POST"])
 @throttle_classes([LeadDiscoveryRateThrottle])
 def lead_discovery_refresh_api(request):
