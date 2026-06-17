@@ -1,15 +1,21 @@
 from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import LoginView, PasswordResetView
 from django.db import connection
 from django.db.models import Q, Sum
 from django.http import JsonResponse
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic.edit import FormView
 from django.views.generic import ListView, TemplateView
 
-from .forms import DirectPasswordResetForm
+from .forms import SignUpForm, UpdateEmailForm
 from .models import (
+    Activity,
     Client,
+    Contact,
     Deal,
     EmailDraft,
     EngagementAlert,
@@ -67,14 +73,52 @@ def deep_health_check_view(request):
     )
 
 
-class DirectPasswordResetView(FormView):
-    template_name = "auth/password_reset.html"
-    form_class = DirectPasswordResetForm
-    success_url = reverse_lazy("password_reset_complete")
+class CustomLoginView(LoginView):
+    def get_success_url(self):
+        if self.request.user.is_staff:
+            return "/admin/"
+        return super().get_success_url()
+
+
+class CustomPasswordResetView(PasswordResetView):
+    def form_valid(self, form):
+        self.extra_email_context = {
+            'protocol': getattr(settings, 'PASSWORD_RESET_PROTOCOL', 'http'),
+            'domain': self.request.get_host(),
+        }
+        return super().form_valid(form)
+
+
+class SignUpView(FormView):
+    template_name = "auth/signup.html"
+    form_class = SignUpForm
+    success_url = reverse_lazy("home")
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect("home")
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        user = form.save()
+        login(self.request, user, backend='django.contrib.auth.backends.ModelBackend')
+        return super().form_valid(self)
+
+
+class ProfileSettingsView(LoginRequiredMixin, FormView):
+    template_name = "profile/settings.html"
+    form_class = UpdateEmailForm
+    success_url = reverse_lazy("profile-settings")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        return kwargs
 
     def form_valid(self, form):
         form.save()
-        return super().form_valid(form)
+        messages.success(self.request, "Email updated successfully.")
+        return super().form_valid(self)
 
 
 class HomePageView(LoginRequiredMixin, TemplateView):
@@ -300,6 +344,18 @@ class RAGChatbotPageView(LoginRequiredMixin, TemplateView):
     template_name = "services/rag_chatbot/rag_chatbot.html"
 
 
+class ActivitiesPageView(LoginRequiredMixin, TemplateView):
+    template_name = "activities/activities.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            "clients": Client.objects.order_by("name"),
+            "deals": Deal.objects.select_related("client", "product").order_by("-created_at"),
+            "contacts": Contact.objects.select_related("client").order_by("name"),
+            "activity_type_choices": Activity.TYPE_CHOICES,
+            "activity_status_choices": Activity.STATUS_CHOICES,
+        })
 class BusinessCardPageView(LoginRequiredMixin, TemplateView):
     template_name = "services/business_card/business_card.html"
 

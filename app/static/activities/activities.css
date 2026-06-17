@@ -1,0 +1,757 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Activities page  —  Pipedrive-inspired, Deal IQ color system
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Subtitle / new button ───────────────────────────────────────────────── */
+
+.act-subtitle {
+    color: var(--muted);
+    margin: 2px 0 0;
+    font-size: 13px;
+}
+
+.act-new-btn {
+    padding: 10px 18px;
+    font-size: 13px;
+    gap: 6px;
+}
+
+.btn-plus {
+    font-size: 18px;
+    line-height: 1;
+    font-weight: 400;
+}
+
+/* ── Stats bar ────────────────────────────────────────────────────────────── */
+
+.act-stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.act-stat strong {
+    color: var(--text);
+    font-size: 14px;
+}
+
+.act-stat-divider {
+    color: var(--line);
+}
+
+.act-stat-overdue strong {
+    color: var(--red);
+}
+
+/* ── Filter bar ───────────────────────────────────────────────────────────── */
+
+.act-filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.act-filter-left {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.act-filter-right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.act-filter-select {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+    width: auto;
+    font-family: inherit;
+}
+
+.act-filter-select:focus {
+    border-color: var(--green);
+    background: #fff;
+}
+
+.act-clear-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 6px 4px;
+    border-radius: 6px;
+}
+
+.act-clear-btn:hover {
+    color: var(--text);
+}
+
+/* ── Bulk bar ─────────────────────────────────────────────────────────────── */
+
+.act-bulk-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--green-light);
+    border: 1px solid #aee4cb;
+    border-radius: 10px;
+    padding: 9px 16px;
+    margin-bottom: 10px;
+    animation: slideDown 0.15s ease;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.bulk-count {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--green-dark);
+    margin-right: 4px;
+}
+
+/* ── Loading dots ─────────────────────────────────────────────────────────── */
+
+.act-loading {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 48px 0;
+}
+
+.act-loading-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 1.2s ease-in-out infinite;
+}
+
+.act-loading-dot:nth-child(2) { animation-delay: 0.2s; }
+.act-loading-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes pulse {
+    0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+    40%           { opacity: 1;   transform: scale(1); }
+}
+
+/* ── Activity list ────────────────────────────────────────────────────────── */
+
+.act-list {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+/* Column header */
+.act-list-header {
+    display: grid;
+    grid-template-columns: 36px 44px 1fr 160px 52px 110px 96px;
+    align-items: center;
+    padding: 0 16px;
+    height: 38px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* ── Activity row ─────────────────────────────────────────────────────────── */
+
+.act-row {
+    display: grid;
+    grid-template-columns: 36px 44px 1fr 160px 52px 110px 96px;
+    align-items: center;
+    padding: 0 16px;
+    min-height: 60px;
+    border-bottom: 1px solid var(--line);
+    transition: background 0.12s;
+    position: relative;
+}
+
+.act-row:last-child {
+    border-bottom: none;
+}
+
+.act-row:hover {
+    background: #fafcfb;
+}
+
+.act-row.act-overdue {
+    border-left: 3px solid var(--orange);
+}
+
+.act-row.act-done {
+    background: #fafcfb;
+    opacity: 0.72;
+}
+
+.act-row.act-cancelled {
+    opacity: 0.55;
+}
+
+/* Checkbox column */
+.col-check {
+    display: flex;
+    align-items: center;
+}
+
+.col-check input[type="checkbox"],
+.act-list-header input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: var(--green);
+}
+
+/* ── Type icon circle ─────────────────────────────────────────────────────── */
+
+.act-type-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    flex-shrink: 0;
+    letter-spacing: 0;
+}
+
+.act-type-icon.call     { background: #d4f5e8; color: #1a7a55; }
+.act-type-icon.meeting  { background: #daeeff; color: #1a5fa0; }
+.act-type-icon.task     { background: #fff0cc; color: #8a6000; }
+.act-type-icon.deadline { background: #ffe2de; color: #a83226; }
+.act-type-icon.email    { background: #eef0ef; color: #4a6355; }
+.act-type-icon.lunch    { background: #f0e4ff; color: #6a23b0; }
+.act-type-icon.custom   { background: #e8ede9; color: #3a5243; }
+
+/* ── Activity body (title + chips) ───────────────────────────────────────── */
+
+.act-body {
+    padding: 0 14px 0 0;
+    min-width: 0;
+}
+
+.act-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+}
+
+.act-done .act-title {
+    text-decoration: line-through;
+    color: var(--muted);
+}
+
+.act-links {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.act-link-chip {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Due date column ──────────────────────────────────────────────────────── */
+
+.act-date {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.act-date-main {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.act-date-time {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.act-date.overdue .act-date-main {
+    color: var(--red);
+}
+
+.act-date.today .act-date-main {
+    color: var(--green-dark);
+}
+
+/* ── Owner circle ─────────────────────────────────────────────────────────── */
+
+.act-owner {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--green);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: default;
+}
+
+/* ── Status ───────────────────────────────────────────────────────────────── */
+
+.act-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.act-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.act-status-dot.scheduled { background: var(--orange); }
+.act-status-dot.done      { background: var(--green); }
+.act-status-dot.cancelled { background: var(--muted); }
+
+.act-status-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+}
+
+.act-status-label.scheduled { color: #b37900; }
+.act-status-label.done      { color: var(--green-dark); }
+.act-status-label.cancelled { color: var(--muted); }
+
+/* ── Row action buttons ───────────────────────────────────────────────────── */
+
+.act-actions {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.act-row:hover .act-actions {
+    opacity: 1;
+}
+
+.act-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--mid);
+    font-size: 13px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.1s, color 0.1s, border-color 0.1s;
+    line-height: 1;
+}
+
+.act-btn.done-btn:hover   { background: var(--green); color: #fff; border-color: var(--green); }
+.act-btn.edit-btn:hover   { background: var(--green-light); color: var(--green-dark); border-color: var(--green); }
+.act-btn.delete-btn:hover { background: #fff1ee; color: var(--red); border-color: #ffd2ca; }
+
+/* ── Empty state ──────────────────────────────────────────────────────────── */
+
+.act-empty {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--muted);
+}
+
+.act-empty-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+}
+
+.act-empty p {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 0 16px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Form Modal
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 25, 20, 0.48);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+    animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.modal-box {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 28px 70px rgba(20, 40, 34, 0.2);
+    width: min(620px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 28px 28px 24px;
+    animation: slideUp 0.18s ease;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(12px); opacity: 0.6; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.modal-close-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--mid);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+}
+
+.modal-close-btn:hover {
+    background: var(--bg);
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+/* ── Type selector grid ───────────────────────────────────────────────────── */
+
+.type-selector {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.type-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 10px 8px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--mid);
+    min-width: 66px;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+
+.type-opt:hover {
+    border-color: var(--green);
+    color: var(--green-dark);
+    background: var(--green-light);
+}
+
+.type-opt.active {
+    border-color: var(--green);
+    background: var(--green-light);
+    color: var(--green-dark);
+}
+
+/* Small type icon (inside type selector) */
+.type-icon-sm {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.type-icon-sm.call     { background: #d4f5e8; color: #1a7a55; }
+.type-icon-sm.meeting  { background: #daeeff; color: #1a5fa0; }
+.type-icon-sm.task     { background: #fff0cc; color: #8a6000; }
+.type-icon-sm.deadline { background: #ffe2de; color: #a83226; }
+.type-icon-sm.email    { background: #eef0ef; color: #4a6355; }
+.type-icon-sm.lunch    { background: #f0e4ff; color: #6a23b0; }
+.type-icon-sm.custom   { background: #e8ede9; color: #3a5243; }
+
+/* ── Form layout ──────────────────────────────────────────────────────────── */
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.req  { color: var(--red); }
+
+.label-opt {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 11px;
+}
+
+/* Duration input with "min" suffix */
+.input-with-suffix {
+    position: relative;
+}
+
+.input-with-suffix input {
+    padding-right: 38px;
+}
+
+.input-suffix {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+/* ── Toggle switch ────────────────────────────────────────────────────────── */
+
+.toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.toggle-track {
+    position: relative;
+    display: inline-block;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.toggle-track input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.toggle-thumb {
+    position: absolute;
+    inset: 0;
+    background: var(--line);
+    border-radius: 20px;
+    transition: background 0.18s;
+}
+
+.toggle-thumb::before {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.18s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.toggle-track input:checked + .toggle-thumb {
+    background: var(--green);
+}
+
+.toggle-track input:checked + .toggle-thumb::before {
+    transform: translateX(16px);
+}
+
+/* ── Advanced section ─────────────────────────────────────────────────────── */
+
+.advanced-section {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 14px;
+    overflow: hidden;
+}
+
+.advanced-section summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 14px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    user-select: none;
+}
+
+.advanced-section summary::-webkit-details-marker { display: none; }
+
+.advanced-section[open] summary { border-bottom: 1px solid var(--line); }
+
+.adv-arrow {
+    font-size: 16px;
+    transition: transform 0.15s;
+    line-height: 1;
+}
+
+.advanced-section[open] .adv-arrow { transform: rotate(90deg); }
+
+.adv-body {
+    padding: 14px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Responsive
+   ══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 1000px) {
+    .act-list-header,
+    .act-row {
+        grid-template-columns: 36px 44px 1fr 130px 44px 90px 80px;
+    }
+}
+
+@media (max-width: 760px) {
+    .act-filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .act-filter-left {
+        flex-direction: column;
+    }
+
+    .act-filter-select {
+        width: 100%;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .type-selector {
+        gap: 5px;
+    }
+
+    .type-opt {
+        min-width: 58px;
+        padding: 8px 6px;
+    }
+
+    .act-list-header {
+        display: none;
+    }
+
+    .act-row {
+        grid-template-columns: 32px 40px 1fr auto;
+        grid-template-rows: auto auto;
+        padding: 10px 12px;
+        gap: 4px;
+    }
+
+    .col-date,
+    .col-owner,
+    .col-status {
+        display: none;
+    }
+
+    .act-actions {
+        opacity: 1;
+    }
+}

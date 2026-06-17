@@ -1,6 +1,8 @@
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
 from unittest.mock import patch
 
 from app.apis.meeting_intelligence.serializers import MeetingUploadSerializer
@@ -19,8 +21,17 @@ from app.apis.semantic_search.services import (
     build_proposal_document,
     get_content_hash,
 )
+from app.apis.activities.services import (
+    apply_linking_rules,
+    create_activity,
+    mark_activity_done,
+    recalculate_activity_rollups_for_link,
+)
 from app.models import (
+    Activity,
+    ActivityLink,
     Client,
+    Contact,
     Deal,
     LeadCompany,
     Meeting,
@@ -382,3 +393,283 @@ class RAGChatbotServiceTests(TestCase):
         source = RAGChatSource.objects.get()
         self.assertEqual(source.semantic_document, semantic_document)
         self.assertEqual(source.source_type, "client")
+
+
+# ─── Activity Feature Tests ───────────────────────────────────────────────────
+
+class ActivityCreationTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="sales", password="test")
+        self.client_obj = Client.objects.create(name="Acme Corp")
+        self.product = Product.objects.create(name="Hyrdd")
+        self.deal = Deal.objects.create(
+            client=self.client_obj,
+            product=self.product,
+            name="Q3 Expansion",
+        )
+        self.contact = Contact.objects.create(
+            client=self.client_obj,
+            name="Jane Doe",
+            email="jane@acme.com",
+        )
+
+    def _make_payload(self, **overrides):
+        payload = {
+            "title": "Follow-up Call",
+            "type": "call",
+            "due_date": timezone.now() + timezone.timedelta(days=1),
+            "linked_type": "deal",
+            "linked_id": self.deal.id,
+            "guests": [],
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_creates_activity_with_correct_fields(self):
+        activity = create_activity(self._make_payload(), user=self.user)
+
+        self.assertEqual(activity.title, "Follow-up Call")
+        self.assertEqual(activity.type, "call")
+        self.assertEqual(activity.status, "scheduled")
+        self.assertEqual(activity.owner, self.user)
+
+    def test_create_activity_linked_to_deal_auto_links_organization(self):
+        activity = create_activity(self._make_payload(), user=self.user)
+
+        link_types = set(activity.links.values_list("linked_type", flat=True))
+        self.assertIn("deal", link_types)
+        self.assertIn("organization", link_types)
+
+        org_link = activity.links.get(linked_type="organization")
+        self.assertEqual(org_link.linked_id, self.client_obj.id)
+
+    def test_create_activity_with_extra_contact_link(self):
+        payload = self._make_payload(
+            extra_linked_type="contact",
+            extra_linked_id=self.contact.id,
+        )
+        activity = create_activity(payload, user=self.user)
+
+        link_types = set(activity.links.values_list("linked_type", flat=True))
+        self.assertIn("contact", link_types)
+
+    def test_create_activity_linked_to_contact_auto_links_organization(self):
+        payload = self._make_payload(linked_type="contact", linked_id=self.contact.id)
+        activity = create_activity(payload, user=self.user)
+
+        link_types = set(activity.links.values_list("linked_type", flat=True))
+        self.assertIn("contact", link_types)
+        self.assertIn("organization", link_types)
+
+    def test_create_activity_linked_to_organization_only(self):
+        payload = self._make_payload(linked_type="organization", linked_id=self.client_obj.id)
+        activity = create_activity(payload, user=self.user)
+
+        link_types = list(activity.links.values_list("linked_type", flat=True))
+        self.assertEqual(link_types, ["organization"])
+
+    def test_duplicate_link_not_created(self):
+        """Linking the same deal twice should not create duplicate ActivityLink rows."""
+        activity = create_activity(self._make_payload(), user=self.user)
+        apply_linking_rules(activity, "deal", self.deal.id)
+
+        deal_links = activity.links.filter(linked_type="deal", linked_id=self.deal.id)
+        self.assertEqual(deal_links.count(), 1)
+
+
+class ActivityMarkDoneTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="rep", password="test")
+        self.client_obj = Client.objects.create(name="Beta Ltd")
+        self.product = Product.objects.create(name="Inviews")
+        self.deal = Deal.objects.create(
+            client=self.client_obj,
+            product=self.product,
+            name="Beta Deal",
+        )
+
+    def test_mark_done_sets_status_and_marked_done_at(self):
+        activity = create_activity(
+            {
+                "title": "Demo",
+                "type": "meeting",
+                "due_date": timezone.now() + timezone.timedelta(hours=2),
+                "linked_type": "deal",
+                "linked_id": self.deal.id,
+                "guests": [],
+            },
+            user=self.user,
+        )
+
+        before = timezone.now()
+        mark_activity_done(activity)
+
+        activity.refresh_from_db()
+        self.assertEqual(activity.status, "done")
+        self.assertIsNotNone(activity.marked_done_at)
+        self.assertGreaterEqual(activity.marked_done_at, before)
+
+    def test_mark_done_updates_deal_last_activity_date(self):
+        activity = create_activity(
+            {
+                "title": "Check-in",
+                "type": "call",
+                "due_date": timezone.now() + timezone.timedelta(hours=1),
+                "linked_type": "deal",
+                "linked_id": self.deal.id,
+                "guests": [],
+            },
+            user=self.user,
+        )
+
+        mark_activity_done(activity)
+
+        self.deal.refresh_from_db()
+        self.assertIsNotNone(self.deal.last_activity_date)
+
+
+class ActivityRollupTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="mgr", password="test")
+        self.client_obj = Client.objects.create(name="Gamma Inc")
+        self.product = Product.objects.create(name="Jobbit")
+        self.deal = Deal.objects.create(
+            client=self.client_obj,
+            product=self.product,
+            name="Gamma Deal",
+        )
+
+    def _create_linked_activity(self, status, due_delta_hours, marked_done_at=None):
+        due = timezone.now() + timezone.timedelta(hours=due_delta_hours)
+        activity = Activity.objects.create(
+            title="Activity",
+            type="task",
+            status=status,
+            due_date=due,
+            owner=self.user,
+            marked_done_at=marked_done_at,
+        )
+        ActivityLink.objects.create(
+            activity=activity,
+            linked_type="deal",
+            linked_id=self.deal.id,
+        )
+        return activity
+
+    def test_next_activity_date_is_nearest_scheduled(self):
+        self._create_linked_activity("scheduled", due_delta_hours=24)
+        self._create_linked_activity("scheduled", due_delta_hours=48)
+
+        recalculate_activity_rollups_for_link("deal", self.deal.id)
+
+        self.deal.refresh_from_db()
+        self.assertIsNotNone(self.deal.next_activity_date)
+
+    def test_last_activity_date_is_most_recent_done(self):
+        done_at = timezone.now() - timezone.timedelta(hours=1)
+        self._create_linked_activity("done", due_delta_hours=-2, marked_done_at=done_at)
+
+        recalculate_activity_rollups_for_link("deal", self.deal.id)
+
+        self.deal.refresh_from_db()
+        self.assertIsNotNone(self.deal.last_activity_date)
+
+    def test_no_activities_clears_rollup_dates(self):
+        self.deal.last_activity_date = timezone.now()
+        self.deal.next_activity_date = timezone.now()
+        self.deal.save()
+
+        recalculate_activity_rollups_for_link("deal", self.deal.id)
+
+        self.deal.refresh_from_db()
+        self.assertIsNone(self.deal.last_activity_date)
+        self.assertIsNone(self.deal.next_activity_date)
+
+
+class ActivityAPITests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="apiuser", password="test")
+        self.client_obj = Client.objects.create(name="Delta SA")
+        self.product = Product.objects.create(name="Hyrdd")
+        self.deal = Deal.objects.create(
+            client=self.client_obj,
+            product=self.product,
+            name="Delta Deal",
+        )
+        self.api = APIClient()
+        self.api.force_authenticate(user=self.user)
+
+    def _post_activity(self, **overrides):
+        payload = {
+            "title": "API Test Call",
+            "type": "call",
+            "due_date": (timezone.now() + timezone.timedelta(days=1)).isoformat(),
+            "linked_type": "deal",
+            "linked_id": self.deal.id,
+        }
+        payload.update(overrides)
+        return self.api.post("/api/v1/activities/", payload, format="json")
+
+    def test_create_activity_returns_201(self):
+        resp = self._post_activity()
+        self.assertEqual(resp.status_code, 201)
+        self.assertEqual(resp.data["status"], "success")
+        self.assertEqual(resp.data["activity"]["title"], "API Test Call")
+
+    def test_missing_title_returns_400(self):
+        resp = self._post_activity(title="")
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.data["status"], "error")
+
+    def test_list_activities_returns_200(self):
+        self._post_activity()
+        resp = self.api.get("/api/v1/activities/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertGreaterEqual(len(resp.data["activities"]), 1)
+
+    def test_filter_by_type(self):
+        self._post_activity(type="call")
+        self._post_activity(title="Meeting with client", type="meeting")
+
+        resp = self.api.get("/api/v1/activities/?type=call")
+        self.assertTrue(all(a["type"] == "call" for a in resp.data["activities"]))
+
+    def test_filter_by_status(self):
+        self._post_activity()
+        resp = self.api.get("/api/v1/activities/?status=scheduled")
+        self.assertTrue(all(a["status"] == "scheduled" for a in resp.data["activities"]))
+
+    def test_filter_by_linked_type_and_id(self):
+        self._post_activity()
+        resp = self.api.get(f"/api/v1/activities/?linked_type=deal&linked_id={self.deal.id}")
+        self.assertEqual(resp.status_code, 200)
+        self.assertGreaterEqual(len(resp.data["activities"]), 1)
+
+    def test_mark_done_endpoint(self):
+        create_resp = self._post_activity()
+        activity_id = create_resp.data["activity"]["id"]
+
+        done_resp = self.api.patch(f"/api/v1/activities/{activity_id}/done/")
+        self.assertEqual(done_resp.status_code, 200)
+        self.assertEqual(done_resp.data["activity"]["status"], "done")
+
+    def test_mark_done_twice_returns_400(self):
+        create_resp = self._post_activity()
+        activity_id = create_resp.data["activity"]["id"]
+
+        self.api.patch(f"/api/v1/activities/{activity_id}/done/")
+        second = self.api.patch(f"/api/v1/activities/{activity_id}/done/")
+        self.assertEqual(second.status_code, 400)
+
+    def test_delete_activity(self):
+        create_resp = self._post_activity()
+        activity_id = create_resp.data["activity"]["id"]
+
+        del_resp = self.api.delete(f"/api/v1/activities/{activity_id}/")
+        self.assertEqual(del_resp.status_code, 200)
+        self.assertFalse(Activity.objects.filter(pk=activity_id).exists())
+
+    def test_unauthenticated_request_returns_401(self):
+        anon = APIClient()
+        resp = anon.get("/api/v1/activities/")
+        self.assertEqual(resp.status_code, 401)
