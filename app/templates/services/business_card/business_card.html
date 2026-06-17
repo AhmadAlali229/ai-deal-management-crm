@@ -1,0 +1,144 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Business Card Scanner | Deal IQ{% endblock %}
+{% block page_title %}Business Card Scanner{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'services/business_card/business_card.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h2>Business Card Scanner</h2>
+        <p>Upload a business card photo — AI extracts the contact info, you choose where to save it.</p>
+    </div>
+</section>
+
+<div class="bc-layout">
+
+    <!-- LEFT: Upload -->
+    <div>
+        <section class="card">
+            <h3 class="section-title">Upload Card</h3>
+            <form id="bcForm" enctype="multipart/form-data">
+
+                <div class="form-group">
+                    <label>Business Card Image</label>
+                    <div class="bc-drop-zone" id="bcDropZone">
+                        <div class="bc-drop-icon">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 16 12 12 8 16"></polyline>
+                                <line x1="12" y1="12" x2="12" y2="21"></line>
+                                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path>
+                            </svg>
+                        </div>
+                        <p class="bc-drop-text">Drag &amp; drop or <span class="bc-drop-link" id="bcBrowseLink">browse file</span></p>
+                        <p class="bc-drop-hint">JPG, JPEG, PNG &mdash; max 5 MB</p>
+                        <input type="file" id="bcFile" name="image" accept=".jpg,.jpeg,.png" hidden>
+                    </div>
+
+                    <div id="bcPreviewWrap" class="bc-preview-wrap" style="display:none;">
+                        <img id="bcPreviewImg" src="" alt="Card preview" class="bc-preview-img">
+                        <div class="bc-preview-bar">
+                            <span id="bcFileName" class="bc-file-name"></span>
+                            <button type="button" id="bcClearFile" class="btn secondary">Remove</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="button-row">
+                    <button type="submit" id="bcScanBtn" class="btn primary" disabled>
+                        <span id="bcBtnLabel">Extract Info</span>
+                    </button>
+                    <button type="button" id="bcResetBtn" class="btn secondary">Reset</button>
+                </div>
+            </form>
+
+            <div id="bcError" class="error-message" style="display:none;"></div>
+        </section>
+    </div>
+
+    <!-- RIGHT: Result + Save -->
+    <section class="card bc-result-card" id="bcResultCard">
+
+        <!-- Empty state -->
+        <div id="bcEmptyState" class="bc-empty-state">
+            <div class="bc-empty-icon">
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                    <line x1="8" y1="10" x2="16" y2="10"></line>
+                    <line x1="8" y1="14" x2="13" y2="14"></line>
+                    <circle cx="18" cy="14" r="0.5" fill="currentColor"></circle>
+                </svg>
+            </div>
+            <p class="bc-empty-title">No card scanned yet</p>
+            <p class="bc-empty-hint">Upload a business card image and click <strong>Extract Info</strong>.</p>
+        </div>
+
+        <!-- Extracted result -->
+        <div id="bcContactResult" style="display:none;">
+
+            <div class="bc-contact-header">
+                <div class="bc-avatar" id="bcAvatarEl"></div>
+                <div>
+                    <h3 class="bc-contact-name" id="bcContactName"></h3>
+                    <p class="bc-contact-title" id="bcContactTitle"></p>
+                </div>
+            </div>
+
+            <div class="bc-fields" id="bcFields"></div>
+
+            <!-- Save section -->
+            <div class="bc-save-section" id="bcSaveSection">
+                <h4 class="bc-save-title">Save this contact</h4>
+
+                <!-- Mode toggle -->
+                <div class="bc-mode-tabs">
+                    <button type="button" class="bc-mode-tab active" data-mode="existing">Existing client</button>
+                    <button type="button" class="bc-mode-tab" data-mode="new">New company</button>
+                </div>
+
+                <!-- Existing client -->
+                <div id="bcModeExisting">
+                    <p class="bc-save-hint">Choose the client this person already belongs to.</p>
+                    <div class="bc-save-row">
+                        <select id="bcClientSelect" class="bc-client-select">
+                            <option value="">Select a client...</option>
+                            {% for client in clients %}
+                                <option value="{{ client.id }}">{{ client.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" id="bcSaveExistingBtn" class="btn primary" disabled>Save Contact</button>
+                    </div>
+                </div>
+
+                <!-- New company -->
+                <div id="bcModeNew" style="display:none;">
+                    <p class="bc-save-hint">A new client record will be created for this company.</p>
+                    <div class="form-group bc-new-company-group">
+                        <label for="bcNewCompany">Company name</label>
+                        <input type="text" id="bcNewCompany" placeholder="Enter company name...">
+                    </div>
+                    <button type="button" id="bcSaveNewBtn" class="btn primary">Save &amp; Create Company</button>
+                </div>
+
+                <div id="bcSaveError" class="error-message" style="display:none;"></div>
+            </div>
+
+            <!-- Raw data toggle -->
+            <div class="bc-raw-section">
+                <button type="button" class="btn secondary bc-raw-toggle" id="bcRawToggle">Show raw extracted data</button>
+                <pre id="bcRawPre" class="bc-raw-pre" style="display:none;"></pre>
+            </div>
+        </div>
+
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'services/business_card/business_card.js' %}"></script>
+{% endblock %}

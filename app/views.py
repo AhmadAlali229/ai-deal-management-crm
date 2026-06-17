@@ -356,4 +356,10 @@ class ActivitiesPageView(LoginRequiredMixin, TemplateView):
             "activity_type_choices": Activity.TYPE_CHOICES,
             "activity_status_choices": Activity.STATUS_CHOICES,
         })
+class BusinessCardPageView(LoginRequiredMixin, TemplateView):
+    template_name = "services/business_card/business_card.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["clients"] = Client.objects.order_by("name")
         return context

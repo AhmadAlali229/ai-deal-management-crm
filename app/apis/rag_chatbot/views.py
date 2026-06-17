@@ -1,7 +1,9 @@
 from rest_framework import status
+from rest_framework import serializers as drf_serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiExample, extend_schema, inline_serializer
 
 from app.apis.semantic_search.embedding_client import EmbeddingConfigurationError
 from app.models import RAGChatSession
@@ -26,6 +28,42 @@ def get_accessible_sessions(user):
     return queryset.filter(user=user)
 
 
+@extend_schema(
+    tags=["RAG Chatbot AI"],
+    summary="Ask the RAG chatbot a question about indexed Deal IQ data",
+    description=(
+        "AI-backed endpoint. Embeds the user question with Gemini, retrieves relevant "
+        "SemanticDocument chunks with pgvector, then asks Groq to answer only from retrieved context."
+    ),
+    request=RAGAskSerializer,
+    responses={
+        200: inline_serializer(
+            name="RAGChatbotAskAIResponse",
+            fields={
+                "session_id": drf_serializers.IntegerField(),
+                "question": drf_serializers.CharField(),
+                "answer": drf_serializers.CharField(),
+                "confidence": drf_serializers.ChoiceField(choices=["low", "medium", "high"]),
+                "used_sources": drf_serializers.ListField(child=drf_serializers.DictField()),
+                "suggested_follow_up_questions": drf_serializers.ListField(child=drf_serializers.CharField()),
+                "sources": drf_serializers.ListField(child=drf_serializers.DictField()),
+                "message_id": drf_serializers.IntegerField(),
+                "warning": drf_serializers.CharField(allow_null=True),
+            },
+        )
+    },
+    examples=[
+        OpenApiExample(
+            "RAG ask request",
+            value={
+                "question": "Which clients have retention risk and what should I do next?",
+                "source_types": ["client", "deal", "meeting"],
+                "limit": 5,
+            },
+            request_only=True,
+        )
+    ],
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def rag_chatbot_ask_api(request):

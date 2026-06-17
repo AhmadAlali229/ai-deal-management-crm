@@ -2,8 +2,10 @@ from django.core.files.base import ContentFile
 from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework import status
+from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiExample, extend_schema, inline_serializer
 
 
 from app.models import Client, Proposal
@@ -77,6 +79,57 @@ def save_generated_proposal(request, client, response_data):
     return proposal
 
 
+@extend_schema(
+    tags=["Proposal AI"],
+    summary="Generate and optionally save a proposal with Groq",
+    description=(
+        "AI-backed endpoint. Generates a structured business proposal from user input. "
+        "When client_id is provided, the generated proposal and PDF are saved."
+    ),
+    request=inline_serializer(
+        name="ProposalGeneratorRequest",
+        fields={
+            "user_request": serializers.CharField(),
+            "client_id": serializers.IntegerField(required=False),
+        },
+    ),
+    responses={
+        200: inline_serializer(
+            name="ProposalGeneratorResponse",
+            fields={
+                "proposal_title": serializers.CharField(allow_null=True),
+                "client_summary": serializers.CharField(allow_null=True),
+                "problem_statement": serializers.CharField(allow_null=True),
+                "proposed_solution": serializers.CharField(allow_null=True),
+                "expected_value": serializers.CharField(allow_null=True),
+                "next_step": serializers.CharField(allow_null=True),
+                "saved": serializers.BooleanField(required=False),
+                "save_error": serializers.CharField(required=False, allow_null=True),
+            },
+        ),
+        400: inline_serializer(
+            name="ProposalGeneratorBadRequest",
+            fields={
+                "proposal_title": serializers.CharField(allow_null=True),
+                "client_summary": serializers.CharField(allow_null=True),
+                "problem_statement": serializers.CharField(allow_null=True),
+                "proposed_solution": serializers.CharField(allow_null=True),
+                "expected_value": serializers.CharField(allow_null=True),
+                "next_step": serializers.CharField(allow_null=True),
+            },
+        ),
+    },
+    examples=[
+        OpenApiExample(
+            "Proposal request",
+            value={
+                "user_request": "Create a proposal for a renewal and expansion discussion.",
+                "client_id": 1,
+            },
+            request_only=True,
+        )
+    ],
+)
 @api_view(["POST"])
 def proposal_generator_api(request):
     user_request = request.data.get("user_request", "")

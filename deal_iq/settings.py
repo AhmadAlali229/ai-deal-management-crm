@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     "storages",
     "rest_framework",
+    "drf_spectacular",
     "app",
     'social_django',
 ]
@@ -165,6 +166,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_RATES": {
     "lead_discovery": "3/day",
     },
@@ -238,3 +240,23 @@ EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@dealiq.com')
 PASSWORD_RESET_TIMEOUT = 3600
 PASSWORD_RESET_PROTOCOL = 'http' if DEBUG else 'https'
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Deal IQ AI API",
+    "DESCRIPTION": (
+        "AI-backed Deal IQ endpoints only. Data retrieval, auth, health, "
+        "UI, status, and CRUD-style endpoints are intentionally excluded."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "PREPROCESSING_HOOKS": [
+        "app.apis.schema.filter_ai_endpoints",
+    ],
+    "TAGS": [
+        {"name": "AI Email"},
+        {"name": "Proposal AI"},
+        {"name": "Lead Discovery AI"},
+        {"name": "Semantic AI"},
+        {"name": "Meeting Intelligence AI"},
+        {"name": "RAG Chatbot AI"},
+    ],
+}

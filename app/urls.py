@@ -10,6 +10,7 @@ from django.views.generic import RedirectView, TemplateView
 
 from app.views import (
     ActivitiesPageView,
+    BusinessCardPageView,
     ClientsPageView,
     CustomLoginView,
     CustomPasswordResetView,
@@ -69,10 +70,12 @@ urlpatterns = [
     path("v1/activities/", include("app.apis.activities.urls")),
     path("v1/activity-types/", include("app.apis.activities.type_urls")),
     path("activities/", ActivitiesPageView.as_view(), name="activities-page"),
+    path("v1/business-card/", include("app.apis.business_card.urls")),
     path("email-generator/", EmailGeneratorPageView.as_view(), name="email-generator-page"),
     path("proposal-generator/", ProposalGeneratorPageView.as_view(), name="proposal-generator-page"),
     path("lead-discovery/", LeadDiscoveryPageView.as_view(), name="lead-discovery-page"),
     path("semantic-search/", SemanticSearchPageView.as_view(), name="semantic-search-page"),
     path("meeting-intelligence/", MeetingIntelligencePageView.as_view(), name="meeting-intelligence-page"),
     path("rag-chatbot/", RAGChatbotPageView.as_view(), name="rag-chatbot-page"),
+    path("business-card/", BusinessCardPageView.as_view(), name="business-card-page"),
 ]
