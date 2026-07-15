@@ -1,19 +1,307 @@
 # Deal IQ
 
-## Local PostgreSQL with pgvector
+Deal IQ is an AI-powered deal management CRM for sales teams. It combines the core parts of a CRM, such as clients, contacts, deals, activities, meetings, proposals, and account health, with AI workflows that help a sales user research leads, write client-facing material, summarize meetings, search company knowledge, and ask questions across indexed CRM data.
 
-Semantic search requires PostgreSQL with the pgvector extension. For local development, run the bundled Docker Compose PostgreSQL service and use `DB_PORT=5433` in `.env`.
+The project is built as a practical full-stack Django application. It includes browser pages for users, REST APIs for AI-backed workflows, background processing with Celery, PostgreSQL with pgvector for semantic search, and integrations with Groq, Gemini, Tavily, AWS S3, Google OAuth, and Slack-style notification hooks.
+
+## Project Idea
+
+Sales teams often keep important deal context in scattered places: meeting recordings, notes, emails, CRM records, proposal drafts, activity history, and lead research. Deal IQ is designed around one idea: keep the CRM as the source of truth, then use AI to make that data easier to act on.
+
+The app focuses on post-meeting and deal-support workflows:
+
+- Capture client, contact, product, deal, activity, and meeting information.
+- Generate emails and proposals from structured CRM context.
+- Discover and enrich leads using search plus LLM summarization.
+- Convert meeting recordings into transcripts, summaries, action items, and follow-up drafts.
+- Index CRM and meeting content into semantic documents.
+- Ask natural-language questions through a RAG chatbot grounded in indexed Deal IQ data.
+- Track API usage so AI features are visible from an operations and cost-monitoring perspective.
+
+## Main Features
+
+### CRM Core
+
+- Client and contact management.
+- Product and deal tracking.
+- Client health records.
+- Activity tracking with activity types, linked records, and guests.
+- Meeting records and AI-generated meeting notes.
+- User profiles, permissions, audit logs, and authentication flows.
+
+### AI Email Generator
+
+- Generates client-ready email drafts from sales context.
+- Supports readiness checks before sending.
+- Stores generated drafts so work can be reviewed later.
+
+### AI Proposal Generator
+
+- Generates proposal content from deal and client information.
+- Produces proposal records.
+- Supports PDF generation with ReportLab.
+- Can store generated proposal media in S3 when AWS media storage is configured.
+
+### Lead Discovery
+
+- Uses Tavily search to discover company and lead information.
+- Uses Groq-backed LLM processing to turn raw search results into structured sales intelligence.
+- Tracks lead companies, people, sources, and contact status.
+- Includes throttling and API usage logging for safer AI/search usage.
+
+### Semantic Search
+
+- Uses Gemini embeddings and PostgreSQL pgvector.
+- Indexes CRM and meeting content into `SemanticDocument` records.
+- Supports semantic retrieval through API endpoints and management commands.
+- Provides the retrieval layer used by the RAG chatbot.
+
+### Meeting Intelligence
+
+- Lets users upload recorded meeting audio or video.
+- Transcribes recordings with Groq Whisper models.
+- Generates meeting summaries, action items, follow-up email drafts, and AI notes.
+- Stores uploaded recordings through Django storage, with optional S3-backed media storage.
+- This MVP is post-meeting only; live meeting assistants, real-time streaming, WebSockets, and live insights are intentionally out of scope.
+
+### RAG Chatbot
+
+- Lets authenticated users ask questions about indexed Deal IQ data.
+- Retrieves relevant semantic documents with pgvector.
+- Sends grounded context plus the question to Groq.
+- Saves chat sessions, messages, and sources used for answers.
+- Keeps the implementation inside the Django stack instead of adding a separate RAG framework.
+
+### API Documentation
+
+- Uses drf-spectacular to expose OpenAPI schema and Swagger UI.
+- Documents the AI-backed API surface while keeping internal UI and data-only routes out of the public API docs.
+
+### Operations and Best Practices
+
+- Docker support for local app builds.
+- Docker Compose services for PostgreSQL with pgvector and Valkey.
+- Celery background worker support.
+- Health endpoints for safe local load testing.
+- Performance test script with CPU and memory sampling.
+- Environment-based configuration through `.env`.
+- Branch-based development history with feature branches and merge commits.
+
+## Tech Stack
+
+### Backend
+
+- Python 3.12
+- Django 5.2
+- Django REST Framework
+- Simple JWT authentication
+- social-auth-app-django for Google OAuth
+- drf-spectacular for OpenAPI and Swagger docs
+
+### AI and Search
+
+- Groq for LLM generation and meeting transcription
+- Gemini embeddings through `google-genai`
+- Tavily for lead discovery search
+- PostgreSQL pgvector for semantic search
+
+### Data and Background Jobs
+
+- PostgreSQL 16 with pgvector
+- Valkey/Redis-compatible broker
+- Celery for asynchronous work
+- Django ORM migrations
+
+### Files and Documents
+
+- Django file storage
+- django-storages and boto3 for optional AWS S3 media storage
+- ReportLab for PDF proposal generation
+
+### DevOps and Testing Support
+
+- Docker
+- Docker Compose
+- Local health endpoints
+- Custom performance/load test script
+
+## Application Routes
+
+### UI Pages
+
+```text
+/login/
+/signup/
+/home/
+/clients/
+/activities/
+/profile/
+/email-generator/
+/proposal-generator/
+/lead-discovery/
+/semantic-search/
+/meeting-intelligence/
+/rag-chatbot/
+/business-card/
+```
+
+### API Routes
+
+```text
+/api/auth/login/
+/api/auth/refresh/
+/api/schema/
+/api/docs/
+/api/v1/email-generator/
+/api/v1/proposal-generator/
+/api/v1/lead-discovery/
+/api/v1/semantic-search/
+/api/v1/meeting-intelligence/
+/api/v1/rag-chatbot/
+/api/v1/clients/
+/api/v1/activities/
+/api/v1/activity-types/
+/api/v1/business-card/
+```
+
+Swagger UI is available at:
+
+```text
+/api/docs/
+```
+
+The OpenAPI schema is available at:
+
+```text
+/api/schema/
+```
+
+## Data Model Overview
+
+The application includes models for:
+
+- Users, profiles, and permissions.
+- Clients, contacts, products, deals, and client health.
+- Email drafts and email readiness checks.
+- Engagement alerts and engagement actions.
+- Meetings and AI meeting notes.
+- Proposals and generated proposal files.
+- Audit logs and AI API usage logs.
+- Semantic documents for vector search.
+- RAG chat sessions, messages, and sources.
+- Lead companies, lead people, lead sources, and contact status.
+- Activity types, activities, linked records, and guests.
+
+## Local Setup
+
+### 1. Create and activate a virtual environment
 
 ```powershell
-docker compose up -d postgres
+python -m venv .venv
+.\.venv\Scripts\activate
+```
+
+### 2. Install dependencies
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 3. Configure environment variables
+
+Copy `.env.example` to `.env` and fill in the values needed for the features you want to test.
+
+Core local values:
+
+```text
+DEBUG=True
+DB_NAME=dealiq_db
+DB_USER=postgres
+DB_PASSWORD=your-password-here
+DB_HOST=localhost
+DB_PORT=5433
+CELERY_BROKER_URL=redis://localhost:6379/0
+CELERY_RESULT_BACKEND=redis://localhost:6379/0
+```
+
+AI and integration values:
+
+```text
+GROQ_API_KEY=
+TAVILY_API_KEY=
+GEMINI_API_KEY=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+NOTIFICATION_SLACK_WEB_HOOK=
+```
+
+Optional AWS S3 media storage:
+
+```text
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_STORAGE_BUCKET_NAME=
+AWS_S3_REGION_NAME=us-east-2
+AWS_S3_FILE_OVERWRITE=False
+AWS_DEFAULT_ACL=None
+```
+
+### 4. Start local services
+
+Semantic search requires PostgreSQL with the pgvector extension. The bundled Docker Compose file starts PostgreSQL on local port `5433` and Valkey on local port `6379`.
+
+```powershell
+docker compose up -d postgres valkey
+```
+
+### 5. Run migrations
+
+```powershell
 .\.venv\Scripts\python.exe manage.py migrate
 ```
 
-## Meeting Intelligence MVP
+### 6. Start Django
 
-Meeting Intelligence is post-meeting only in this MVP. Users upload a recorded meeting video or audio file at `/meeting-intelligence/`; live insights, real-time audio streaming, WebSockets, and live meeting assistants are intentionally out of scope.
+```powershell
+.\.venv\Scripts\python.exe manage.py runserver
+```
 
-Uploaded recordings are saved through Django's `FileField` and default storage. When S3 media storage is enabled with the existing AWS environment variables, recordings are stored under `meeting_recordings/` in the configured bucket.
+Open:
+
+```text
+http://localhost:8000/
+```
+
+### 7. Start Celery for background tasks
+
+In a second terminal:
+
+```powershell
+.\.venv\Scripts\python.exe -m celery -A deal_iq worker -l info
+```
+
+## Feature Setup Notes
+
+### Semantic Search
+
+Semantic search uses Gemini embeddings and pgvector. Configure:
+
+```text
+GEMINI_API_KEY=
+EMBEDDING_PROVIDER=gemini
+EMBEDDING_MODEL=gemini-embedding-001
+EMBEDDING_DIMENSIONS=768
+SEMANTIC_SEARCH_DEFAULT_LIMIT=5
+SEMANTIC_SEARCH_MAX_LIMIT=20
+```
+
+Index semantic documents:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py reindex_semantic_documents --source-type all --limit 50
+```
+
+### Meeting Intelligence
 
 Required environment:
 
@@ -27,7 +315,7 @@ CELERY_RESULT_BACKEND=redis://localhost:6379/0
 
 `ffmpeg` is required when the uploaded file must be converted before transcription, such as `.mov` recordings. Direct audio/transcription-supported uploads such as `.mp3`, `.wav`, `.m4a`, `.mp4`, and `.webm` do not require conversion in the app code.
 
-Run the local flow:
+Run the flow:
 
 ```powershell
 docker compose up -d valkey
@@ -35,13 +323,9 @@ docker compose up -d valkey
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-Then open `/meeting-intelligence/`, upload a small recording, and confirm the meeting moves from uploaded/processing to completed. Verify the transcript, summary, action items, follow-up email draft, AI notes, API usage logs for `meeting_transcription` and `meeting_summary`, and semantic search results for indexed meeting content.
+Then open `/meeting-intelligence/`, upload a small recording, and confirm the meeting moves from uploaded/processing to completed.
 
-## RAG Chatbot MVP
-
-The RAG Chatbot lets authenticated users ask questions about indexed Deal IQ data at `/rag-chatbot/`. It retrieves relevant `SemanticDocument` rows with the existing Gemini embedding and pgvector semantic search flow, builds a concise context block, sends that context plus the user question to Groq, and saves the chat session, messages, and sources used for each answer.
-
-This MVP stays inside the existing Django stack. It does not add FastAPI, OpenSearch, Airflow, Gradio, Telegram, Ollama, LangGraph, or an agentic RAG workflow.
+### RAG Chatbot
 
 Required environment:
 
@@ -59,112 +343,39 @@ Before using the chatbot, make sure semantic documents are indexed:
 .\.venv\Scripts\python.exe manage.py reindex_semantic_documents --source-type all --limit 50
 ```
 
-Then run Django and open:
+Then open:
 
 ```text
 /rag-chatbot/
 ```
 
-Ask a question such as:
+Example question:
 
 ```text
 Which clients have retention risk and what should I do next?
 ```
 
-Confirm the UI shows an answer, source cards, saved chat sessions, and that `APIUsageLog` contains `rag_chatbot_retrieval` and `rag_chatbot_answer` entries.
+## Docker Usage
 
-## AI API Documentation
-
-Swagger UI is available at:
-
-```text
-/api/docs/
-```
-
-The OpenAPI schema is available at:
-
-```text
-/api/schema/
-```
-
-The schema intentionally includes only AI-backed endpoints:
-
-```text
-POST /api/v1/email-generator/
-POST /api/v1/proposal-generator/
-POST /api/v1/lead-discovery/find/
-POST /api/v1/lead-discovery/refresh/
-POST /api/v1/lead-discovery/{company_id}/deal-suggestion/
-POST /api/v1/semantic-search/
-POST /api/v1/semantic-search/reindex/
-POST /api/v1/meeting-intelligence/upload/
-POST /api/v1/rag-chatbot/ask/
-```
-
-Data-only retrieval endpoints, auth endpoints, health checks, task status endpoints, UI routes, and saved-session/detail routes are intentionally excluded from Swagger.
-
-## Docker Build and Local Load Testing
-
-This project includes a local/dev performance test flow for validating the Django Docker image and measuring safe API behavior under parallel requests. Use this only against local or approved test environments.
-
-The Docker image uses Django's development server with autoreload disabled. The results are useful for local regression checks and resource observation, but they are not production capacity numbers.
-
-### Build the Django image
+Build the Django image:
 
 ```powershell
 docker build -t deal-iq:perf .
 ```
 
-### Start local dependencies
-
-The app expects PostgreSQL and Valkey/Redis-compatible services. For local testing:
+Start dependencies:
 
 ```powershell
 docker compose up -d postgres valkey
 ```
 
-Valkey is exposed locally on port `6379` and uses this container name:
-
-```text
-deal-iq-valkey
-```
-
-Confirm it is running:
-
-```powershell
-docker compose ps valkey
-docker ps --filter "name=deal-iq-valkey"
-```
-
-For the app running directly on Windows/PyCharm, use:
-
-```text
-CELERY_BROKER_URL=redis://localhost:6379/0
-CELERY_RESULT_BACKEND=redis://localhost:6379/0
-```
-
-For an app running inside the same Docker Compose network as the `valkey` service, use:
-
-```text
-CELERY_BROKER_URL=redis://valkey:6379/0
-CELERY_RESULT_BACKEND=redis://valkey:6379/0
-```
-
-Run migrations against the configured database:
-
-```powershell
-.\.venv\Scripts\python.exe manage.py migrate
-```
-
-### Run the Django container
-
-Use your local `.env` file, but never commit it.
+Run the Django container:
 
 ```powershell
 docker run --name deal-iq-web --env-file .env -p 8000:8000 deal-iq:perf
 ```
 
-If the container must connect to PostgreSQL running through Docker Compose from Docker Desktop, set the container database host to `host.docker.internal` or use a Docker network that can reach the compose database. For example:
+If the container needs to reach PostgreSQL and Valkey running through Docker Desktop from the host, use `host.docker.internal`:
 
 ```powershell
 docker run --name deal-iq-web --env-file .env -e DB_HOST=host.docker.internal -e DB_PORT=5433 -e CELERY_BROKER_URL=redis://host.docker.internal:6379/0 -e CELERY_RESULT_BACKEND=redis://host.docker.internal:6379/0 -p 8000:8000 deal-iq:perf
@@ -177,7 +388,7 @@ docker stop deal-iq-web
 docker rm deal-iq-web
 ```
 
-### Safe endpoint
+## Health Checks and Load Testing
 
 Use this endpoint for local load testing:
 
@@ -187,9 +398,7 @@ http://localhost:8000/health/
 
 `/health/` is available only when `DEBUG=True`. It returns a lightweight Django response for load testing. It does not check Valkey, the database, Groq, Tavily, Gemini, Slack, AWS S3, PDF generation, or semantic reindexing.
 
-Use `/health/deep/` only when you want dependency checks. It checks the database and Valkey with short timeouts and is not the default load-test target.
-
-### Run load tests
+Use `/health/deep/` only when dependency checks are needed. It checks the database and Valkey with short timeouts.
 
 Small smoke test:
 
@@ -203,12 +412,7 @@ Larger local test:
 python scripts/performance/load_test.py --url http://localhost:8000/health/ --requests 500 --concurrency 50 --container deal-iq-web --container deal-iq-valkey
 ```
 
-The script prints:
-
-```text
-total requests, success/failure counts, status code counts, requests/sec,
-min/average/p50/p95/p99/max latency, and Docker CPU/memory samples when available
-```
+The script prints request totals, success and failure counts, status code counts, requests per second, latency percentiles, and Docker CPU/memory samples when available.
 
 Reports are written to:
 
@@ -218,22 +422,23 @@ reports/performance/
 
 These report files are local output and are ignored by git.
 
-### Manual CPU and memory watch
+Do not run aggressive tests against production. Do not run high-parallel tests against paid or quota-limited external services without approval.
 
-```powershell
-docker stats deal-iq-web deal-iq-valkey
-```
+## Branching Workflow
 
-### Do not load test without approval
+The repository is organized with a main development branch plus feature branches. The current workflow uses:
 
-Do not run high-parallel load tests against endpoints that call paid or quota-limited external services unless explicitly approved:
+- `dev` for integrated development work.
+- `staging` for pre-release validation.
+- `master` for the main stable branch.
+- `feature/...` branches for isolated feature work.
+- Named topic branches for larger platform changes such as authentication, Redis/Celery, Docker, Swagger, semantic search, meeting intelligence, and usage monitoring.
 
-```text
-Groq generation
-Tavily lead discovery
-Gemini embeddings or semantic reindexing
-AWS S3 uploads or PDF generation
-Slack notification paths
-```
+This keeps the history reviewable: each major feature can be developed on its own branch, merged into `dev`, validated, and then promoted forward.
 
-Do not run aggressive tests against production. Do not include secrets, API keys, or raw `.env` values in reports.
+## Notes
+
+- Do not commit `.env`, API keys, uploaded media, generated reports, or local logs.
+- Use `/api/docs/` to inspect the documented AI API endpoints.
+- Use the management command before testing semantic search or the RAG chatbot.
+- Use Celery and Valkey when testing meeting intelligence or any asynchronous workflow.
